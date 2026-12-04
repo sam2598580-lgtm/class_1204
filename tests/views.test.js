@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSeedState } from "../src/mock-data.js";
+import { renderApp } from "../src/views.js";
+
+function asUser(uid) {
+  const state = createSeedState();
+  state.currentUserId = uid;
+  return state;
+}
+
+test("登入頁提供 Google 模擬登入與訪客瀏覽入口", () => {
+  const html = renderApp(createSeedState(), "discover", { guest: false });
+  assert.match(html, /Google 登入（模擬）/);
+  assert.match(html, /guest-browse/);
+  assert.match(html, /不會發生真實交易/);
+});
+
+test("訪客可看店家和菜單，但只能登入後選購", () => {
+  const state = createSeedState();
+  const list = renderApp(state, "discover", { guest: true, area: "all", query: "" });
+  assert.match(list, /宵夜街/);
+  assert.match(list, /後門商圈/);
+  assert.match(list, /data-action="open-store"/);
+  const menu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
+  assert.match(menu, /香煎雞腿飯/);
+  assert.match(menu, /登入後選購/);
+  assert.doesNotMatch(menu, /data-form="checkout"/);
+});
+
+test("待核驗學生看不到待接訂單明細", () => {
+  const html = renderApp(asUser("stu-pending"), "runner", {});
+  assert.match(html, /學生身分核驗中/);
+  assert.doesNotMatch(html, /招牌綜合滷味/);
+  assert.doesNotMatch(html, /data-action="claim-order"/);
+});
+
+test("跑腿者的已承接訂單包含完成紀錄，可進入訂單評價流程", () => {
+  const state = asUser("stu-002");
+  const html = renderApp(state, "runner", { runnerFilter: "mine" });
+  assert.match(html, /我已接取/);
+  assert.match(html, /查看訂單/);
+  const detail = renderApp(state, "order", { selectedOrderId: "order-demo-complete" });
+  assert.match(detail, /為這次合作留下評價/);
+});
+
+test("核驗消費者可見店家、結帳模擬付款與自有訂單頁", () => {
+  const state = asUser("stu-001");
+  const ui = { selectedStoreId: "moon-kitchen", cart: [{ storeId: "moon-kitchen", itemId: "moon-01", name: "香煎雞腿飯", priceNtd: 115, quantity: 1 }], orderFilter: "active" };
+  assert.match(renderApp(state, "store", ui), /加入香煎雞腿飯/);
+  assert.match(renderApp(state, "checkout", ui), /模擬付款並建立訂單/);
+  assert.match(renderApp(state, "checkout", ui), /不會實際扣款/);
+  assert.match(renderApp(state, "orders", ui), /我的訂單/);
+});
+
+test("管理者可查詢訂單、編輯菜單、費率和處理例外", () => {
+  const state = asUser("admin-001");
+  assert.match(renderApp(state, "admin", { adminTab: "stores" }), /data-form="edit-menu-item"/);
+  assert.match(renderApp(state, "admin", { adminTab: "stores" }), /data-form="edit-store"/);
+  assert.match(renderApp(state, "admin", { adminTab: "stores" }), /data-form="fee-bands"/);
+  const ops = renderApp(state, "admin", { adminTab: "operations", adminOrderFilter: { id: "", status: "all", date: "" } });
+  assert.match(ops, /data-form="admin-order-search"/);
+  assert.match(ops, /建立日期/);
+  assert.match(ops, /取消申請與爭議/);
+});
+
+test("一般學生不能開啟管理者控制台，已登入頁面不提供身份升權切換", () => {
+  const html = renderApp(asUser("stu-001"), "admin", {});
+  assert.match(html, /只有管理者可以使用此頁面/);
+  assert.doesNotMatch(html, /data-control="switch-user"/);
+});
+
+test("樣式表包含桌機與手機斷點及手機導覽列", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /@media \(max-width: 760px\)/);
+  assert.match(css, /@media \(max-width: 375px\)/);
+  assert.match(css, /\.mobile-nav/);
+});
