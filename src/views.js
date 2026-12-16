@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=stores-20261216";
-import { feeForDistance } from "./domain.js?v=stores-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=stores-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=login-google-20261216";
+import { feeForDistance } from "./domain.js?v=login-google-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=login-google-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -75,7 +75,7 @@ function pageHeading(eyebrow, title, text, trailing = "") {
   return `<div class="page-heading"><div><p class="eyebrow">${eyebrow}</p><h1>${title}</h1><p class="page-lead">${text}</p></div>${trailing ? `<div class="heading-trailing">${trailing}</div>` : ""}</div>`;
 }
 
-function loginView(state) {
+function loginView() {
   return `<main class="login-screen">
     <section class="login-story">
       <div class="login-brand"><span class="brand-mark">${icon("bag", 21)}</span><span>巷口代買</span></div>
@@ -83,10 +83,7 @@ function loginView(state) {
       <div class="campus-art" aria-hidden="true"><div class="art-moon"></div><div class="art-building building-one"></div><div class="art-building building-two"></div><div class="art-building building-three"></div><div class="art-path"></div><div class="art-plant plant-one">✳</div><div class="art-plant plant-two">✳</div></div>
       <div class="login-footnote">宵夜街 × 後門商圈　·　校內固定取餐</div>
     </section>
-    <section class="login-side"><div class="login-card"><div class="login-card-icon">${icon("shield", 23)}</div><p class="eyebrow">開始使用</p><h2>歡迎回到校園</h2><p class="muted">使用 Google 帳號登入。新帳號會先等待學生身分核驗。</p><button class="btn btn-google" data-action="login-google"><span class="google-g">G</span>使用 Google 帳號登入${icon("arrow", 18)}</button>${isGoogleAuthConfigured() ? "" : `<p class="auth-setup-note" role="status">真實登入尚未啟用：管理者需完成 Firebase 設定。操作方式見 README。</p>`}<div class="login-divider"><span>快速體驗帳號</span></div><div class="demo-accounts">
-      ${state.users.filter((user) => !user.isAdmin).map((user) => `<button class="demo-account" data-action="login-demo" data-uid="${esc(user.uid)}"><span class="avatar avatar-small">${esc(initials(user.displayName))}</span><span class="demo-account-copy"><strong>${esc(user.displayName)}</strong><small>${user.studentStatus === "approved" ? "已核驗學生" : "待核驗學生"} · ${esc(user.email)}</small></span>${icon("arrow", 16)}</button>`).join("")}
-      <button class="demo-account" data-action="login-demo" data-uid="admin-001"><span class="avatar avatar-small avatar-admin">${icon("shield", 16)}</span><span class="demo-account-copy"><strong>校園管理員</strong><small>管理者體驗帳號 · 管理控制台</small></span>${icon("arrow", 16)}</button>
-    </div><button class="guest-entry" data-action="guest-browse">先以訪客瀏覽店家 ${icon("arrow", 16)}</button><div class="demo-note">${icon("alert", 16)} 目前開放店家資訊查詢；線上代買與付款尚未開放。</div></div><p class="login-side-footer">登入後可在個人資料查看學生身分核驗狀態。</p></section>
+    <section class="login-side"><div class="login-card"><div class="login-card-icon">${icon("shield", 23)}</div><p class="eyebrow">開始使用</p><h2>歡迎回到校園</h2><p class="muted">使用 Google 帳號登入。新帳號會先等待學生身分核驗。</p><button class="btn btn-google" data-action="login-google"><span class="google-g">G</span>使用 Google 帳號登入${icon("arrow", 18)}</button>${isGoogleAuthConfigured() ? "" : `<p class="auth-setup-note" role="status">真實登入尚未啟用：管理者需完成 Firebase 設定。操作方式見 README。</p>`}</div><p class="login-side-footer">登入後可在個人資料查看學生身分核驗狀態。</p></section>
   </main>`;
 }
 
@@ -300,7 +297,7 @@ function modalView(modal) {
 
 export function renderApp(state, page, ui) {
   const user = state.users.find((item) => item.uid === state.currentUserId);
-  if (!user) return ui.guest ? guestBrowseView(state, page, ui) : loginView(state);
+  if (!user) return ui.guest ? guestBrowseView(state, page, ui) : loginView();
   const content = page === "discover" ? dashboardView(state, user, ui)
     : page === "stores" ? storesPage(state, ui)
       : page === "store" ? storeView(state, ui)

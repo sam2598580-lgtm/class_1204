@@ -10,14 +10,14 @@ function asUser(uid) {
   return state;
 }
 
-test("登入頁提供真正 Google OAuth 入口並將展示帳號分流標示", () => {
+test("登入頁只提供真正 Google OAuth 入口", () => {
   const html = renderApp(createSeedState(), "discover", { guest: false });
   assert.match(html, /data-action="login-google"/);
   assert.doesNotMatch(html, /Google 登入（模擬）/);
-  assert.match(html, /快速體驗帳號/);
+  assert.doesNotMatch(html, /快速體驗帳號|demo-account|login-demo/);
+  assert.doesNotMatch(html, /guest-browse/);
+  assert.equal((html.match(/data-action=/g) || []).length, 1);
   assert.equal(html.includes("真實登入尚未啟用"), !isGoogleAuthConfigured());
-  assert.match(html, /guest-browse/);
-  assert.match(html, /線上代買與付款尚未開放/);
 });
 
 test("訪客可看已查證店家資訊與公開菜單來源，但尚不能下單", () => {

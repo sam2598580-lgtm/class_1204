@@ -1,9 +1,9 @@
-import { MockRepository } from "./repository.js?v=stores-20261216";
-import { formatNtd } from "./mock-data.js?v=stores-20261216";
-import { renderApp } from "./views.js?v=stores-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=stores-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=stores-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=stores-20261216";
+import { MockRepository } from "./repository.js?v=login-google-20261216";
+import { formatNtd } from "./mock-data.js?v=login-google-20261216";
+import { renderApp } from "./views.js?v=login-google-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=login-google-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=login-google-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=login-google-20261216";
 
 const repo = new MockRepository();
 const root = document.querySelector("#app");
