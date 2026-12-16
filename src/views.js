@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js";
-import { feeForDistance } from "./domain.js";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=stores-20261216";
+import { feeForDistance } from "./domain.js?v=stores-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=stores-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
