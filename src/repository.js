@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=location-map-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent } from "./domain.js?v=location-map-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=location-map-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=student-pricing-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=student-pricing-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-pricing-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -98,7 +98,7 @@ export class MockRepository {
 
   createOrder({ storeId, items, tipNtd = 0, note = "" }) {
     const user = this.getCurrentUser();
-    if (!isApprovedStudent(user)) throw new Error("請先完成學生身分核驗");
+    if (!user) throw new Error("請先使用 Google 帳號登入");
     const store = this.getStore(storeId);
     if (!this.state.config.serviceOpen || !store || !store.active) throw new Error("此店家或校園服務目前未開放下單");
     if (store.acceptingOrders === false) throw new Error("此店家尚未確認與本站合作，目前只提供店家資訊參考");
@@ -109,7 +109,12 @@ export class MockRepository {
       if (!item || !item.available) throw new Error("菜單品項已售罄或不存在");
       const qty = Number(quantity);
       if (!Number.isInteger(qty) || qty < 1 || qty > 20) throw new Error("每項數量需介於 1 到 20 的整數");
-      return { itemId: item.id, name: item.name, unitPriceNtd: item.priceNtd, quantity: qty };
+      const price = priceForCustomer(item, user);
+      return {
+        itemId: item.id, name: item.name, unitPriceNtd: price.unitPriceNtd,
+        regularUnitPriceNtd: price.regularPriceNtd, studentDiscountNtd: price.studentDiscountNtd,
+        quantity: qty,
+      };
     });
     if (!snapshots.length) throw new Error("請先選擇餐點");
     const foodSubtotalNtd = calculateFoodSubtotal(snapshots);
@@ -145,7 +150,7 @@ export class MockRepository {
     const order = this.#order(orderId);
     const actor = this.getUser(actorUid);
     if (!actor) throw new Error("請先登入");
-    if (!actor.isAdmin && !isApprovedStudent(actor)) throw new Error("只有已核驗學生可以更新訂單");
+    if (!actor.isAdmin && actorUid !== order.customerUid && !(actorUid === order.runnerUid && isApprovedStudent(actor))) throw new Error("目前帳號沒有權限執行此狀態更新");
     if (nextStatus === "completed" && actorUid === order.customerUid && order.status === "ready_for_pickup") {
       this.#move(order, nextStatus, actorUid);
     } else if (actor.isAdmin && ["completed", "cancelled", "disputed"].includes(nextStatus)) {
@@ -163,7 +168,7 @@ export class MockRepository {
 
   cancelOrder(orderId, actorUid = this.state.currentUserId) {
     const order = this.#order(orderId);
-    if (!isApprovedStudent(this.getUser(actorUid))) throw new Error("只有已核驗學生可以取消訂單");
+    if (!this.getUser(actorUid)) throw new Error("請先登入");
     if (actorUid !== order.customerUid || order.status !== "open") throw new Error("只有尚未接單的本人訂單可以直接取消");
     this.#move(order, "cancelled", actorUid, "消費者取消");
     order.paymentStatus = "simulated_refunded";
@@ -173,7 +178,7 @@ export class MockRepository {
 
   requestCancellation(orderId, actorUid = this.state.currentUserId, reason = "") {
     const order = this.#order(orderId);
-    if (!isApprovedStudent(this.getUser(actorUid))) throw new Error("只有已核驗學生可以提出取消申請");
+    if (!this.getUser(actorUid)) throw new Error("請先登入");
     if (actorUid !== order.customerUid || !["accepted", "purchasing", "awaiting_buyer_approval", "ready_for_pickup"].includes(order.status)) throw new Error("此訂單目前不能提出取消申請");
     order.cancellationReason = String(reason).trim().slice(0, 240);
     this.#move(order, "cancellation_requested", actorUid, order.cancellationReason || "消費者提出取消");
@@ -224,7 +229,7 @@ export class MockRepository {
 
   respondToChange(orderId, accepted, customerUid = this.state.currentUserId) {
     const order = this.#order(orderId);
-    if (!isApprovedStudent(this.getUser(customerUid))) throw new Error("只有已核驗學生可以回覆變更請求");
+    if (!this.getUser(customerUid)) throw new Error("請先登入");
     if (customerUid !== order.customerUid || order.status !== "awaiting_buyer_approval" || !order.changeRequest) throw new Error("目前沒有可回覆的變更請求");
     order.changeRequest.status = accepted ? "accepted" : "rejected";
     order.changeRequest.respondedAt = now();
@@ -242,7 +247,7 @@ export class MockRepository {
 
   addReview(orderId, { rating, comment = "" }, reviewerUid = this.state.currentUserId) {
     const order = this.#order(orderId);
-    if (!isApprovedStudent(this.getUser(reviewerUid)) || !canReview(order, reviewerUid)) throw new Error("只有已核驗學生可評價已完成且本人參與的訂單，每人每單只能評價一次");
+    if (!this.getUser(reviewerUid) || !canReview(order, reviewerUid)) throw new Error("只有訂單參與者可評價已完成訂單，每人每單只能評價一次");
     const stars = Number(rating);
     if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new Error("請選擇 1 到 5 星");
     const review = { id: uid("review"), orderId, reviewerUid, revieweeUid: reviewerUid === order.customerUid ? order.runnerUid : order.customerUid, rating: stars, comment: String(comment).trim().slice(0, 240), hidden: false, createdAt: now() };
@@ -252,7 +257,7 @@ export class MockRepository {
 
   addReport(orderId, { category, description, reviewId = null }, reporterUid = this.state.currentUserId) {
     const order = this.#order(orderId);
-    if (!isApprovedStudent(this.getUser(reporterUid))) throw new Error("只有已核驗學生可以提交檢舉");
+    if (!this.getUser(reporterUid)) throw new Error("請先登入");
     if (![order.customerUid, order.runnerUid].includes(reporterUid)) throw new Error("只有訂單參與者可以提交檢舉");
     if (!String(description || "").trim()) throw new Error("請填寫檢舉說明");
     if (reviewId) {
@@ -314,10 +319,12 @@ export class MockRepository {
     return clone(store);
   }
 
-  addMenuItem(storeId, { name, description = "", priceNtd }, adminUid = this.state.currentUserId) {
+  addMenuItem(storeId, { name, description = "", priceNtd, studentPriceNtd = null }, adminUid = this.state.currentUserId) {
     this.#requireAdmin(adminUid);
     if (!String(name).trim() || !Number.isInteger(Number(priceNtd)) || Number(priceNtd) < 0) throw new Error("請填寫有效的品項名稱與整數價格");
-    const item = { id: uid("item"), name: String(name).trim(), description: String(description).trim().slice(0, 240), priceNtd: Number(priceNtd), available: true, tag: "" };
+    const parsedStudentPrice = studentPriceNtd === null || studentPriceNtd === "" ? null : Number(studentPriceNtd);
+    if (parsedStudentPrice !== null && (!Number.isInteger(parsedStudentPrice) || parsedStudentPrice < 0 || parsedStudentPrice >= Number(priceNtd))) throw new Error("學生價需為 0 元以上且低於一般價格");
+    const item = { id: uid("item"), name: String(name).trim(), description: String(description).trim().slice(0, 240), priceNtd: Number(priceNtd), studentPriceNtd: parsedStudentPrice, available: true, tag: "" };
     this.#commit((state) => { const store = state.stores.find((entry) => entry.id === storeId); if (!store) throw new Error("找不到店家"); store.items.push(item); });
     return clone(item);
   }
@@ -328,7 +335,13 @@ export class MockRepository {
     this.#commit((state) => {
       const item = state.stores.find((entry) => entry.id === storeId)?.items.find((entry) => entry.id === itemId);
       if (!item) throw new Error("找不到菜單品項");
-      if (changes.priceNtd !== undefined) { const price = Number(changes.priceNtd); if (!Number.isInteger(price) || price < 0) throw new Error("價格必須是 0 以上的整數金額"); item.priceNtd = price; }
+      const nextRegularPrice = changes.priceNtd === undefined ? Number(item.priceNtd) : Number(changes.priceNtd);
+      if (!Number.isInteger(nextRegularPrice) || nextRegularPrice < 0) throw new Error("價格必須是 0 以上的整數金額");
+      let nextStudentPrice = item.studentPriceNtd ?? null;
+      if (changes.studentPriceNtd !== undefined) nextStudentPrice = changes.studentPriceNtd === null || changes.studentPriceNtd === "" ? null : Number(changes.studentPriceNtd);
+      if (nextStudentPrice !== null && (!Number.isInteger(nextStudentPrice) || nextStudentPrice < 0 || nextStudentPrice >= nextRegularPrice)) throw new Error("學生價需為 0 元以上且低於一般價格；若不提供優惠請清空學生價欄位");
+      if (changes.priceNtd !== undefined) item.priceNtd = nextRegularPrice;
+      item.studentPriceNtd = nextStudentPrice;
       if (changes.available !== undefined) item.available = Boolean(changes.available);
       if (changes.name !== undefined) item.name = String(changes.name).trim();
       if (changes.description !== undefined) item.description = String(changes.description).trim().slice(0, 240);

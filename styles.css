@@ -446,6 +446,16 @@ body {
   .student-id-heading .pill { margin-left: 51px; }
   .student-id-review-grid { grid-template-columns: 1fr; }
 }
+
+.pricing-policy-note { margin: -7px 0 22px; padding: 12px 15px; border: 1px solid #e3ece4; border-radius: 10px; display: grid; gap: 4px; color: #65766f; background: #f0f6ef; font-size: 10px; line-height: 1.65; }
+.pricing-policy-note strong { color: #2f6758; font-size: 11px; }
+.menu-price-pair { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 9px; }
+.menu-price-pair > strong { color: #226d62; font-size: 11px; }
+.menu-price-pair small { width: 100%; color: #98a39d; font-size: 8px; }
+.regular-menu-price { color: #9ca5a2; font-size: 9px; text-decoration: line-through; }
+.menu-edit-form input[name="studentPriceNtd"] { width: 85px; }
+.inline-fields input[name="studentPriceNtd"] { min-width: 96px; }
+.menu-edit-form input[name="studentPriceNtd"]::placeholder,.inline-fields input[name="studentPriceNtd"]::placeholder { color: #377968; opacity: .78; }
 .card-heading h2, .summary-heading h2 { font-size: 18px; }
 .field-label, .stack-form label, .admin-order-search label { font-size: 12px; }
 input, select, textarea { border-color: #dfe7e2; border-radius: 9px; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }

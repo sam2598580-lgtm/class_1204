@@ -58,9 +58,24 @@ test("消費者選擇地圖位置後，店家距離與預估跑腿費依距離�
   assert.ok(!html.includes(`預估跑腿費 ${formatNtd(campusFee)}`));
 });
 
+test("一般消費者可按一般價購買；核驗學生會看到已設定的學生價", () => {
+  const state = createSeedState();
+  const item = state.stores.find((store) => store.id === "moon-kitchen").items.find((entry) => entry.id === "dong-01");
+  item.studentPriceNtd = 75;
+  const guestMenu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
+  assert.match(guestMenu, /一般消費者可依一般價消費，不需要學生證/);
+  assert.match(guestMenu, /一般價 \$85/);
+  assert.match(guestMenu, /學生優惠價 \$75/);
+  state.currentUserId = "stu-001";
+  const studentMenu = renderApp(state, "store", { selectedStoreId: "moon-kitchen", cart: [] });
+  assert.match(studentMenu, /學生價 \$75/);
+  assert.match(renderApp(asUser("stu-pending"), "profile", {}), /一般消費者可依一般價格選購/);
+  assert.match(renderApp(asUser("stu-pending"), "profile", {}), /跑腿接單屬校園服務，仍限已核驗學生/);
+});
+
 test("待核驗學生看不到待接訂單明細", () => {
   const html = renderApp(asUser("stu-pending"), "runner", {});
-  assert.match(html, /學生身分核驗中/);
+  assert.match(html, /跑腿接單仍須學生身分核驗/);
   assert.doesNotMatch(html, /招牌綜合滷味/);
   assert.doesNotMatch(html, /data-action="claim-order"/);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateFoodSubtotal, calculateTotal, canTransition, feeForDistance, isApprovedStudent } from "../src/domain.js";
+import { calculateFoodSubtotal, calculateTotal, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "../src/domain.js";
 import { createSeedState } from "../src/mock-data.js";
 import { MockRepository } from "../src/repository.js";
 
@@ -45,12 +45,26 @@ test("金額、小計與每店距離級距計算正確，拒絕無效值", () =>
   assert.equal(canTransition("open", "accepted"), true);
   assert.equal(canTransition("completed", "open"), false);
   assert.equal(isApprovedStudent(createSeedState().users.find((user) => user.uid === "stu-001")), true);
+  assert.deepEqual(priceForCustomer({ priceNtd: 100, studentPriceNtd: 85 }, createSeedState().users.find((user) => user.uid === "stu-001")), { unitPriceNtd: 85, regularPriceNtd: 100, studentDiscountNtd: 15 });
+  assert.deepEqual(priceForCustomer({ priceNtd: 100, studentPriceNtd: 85 }, createSeedState().users.find((user) => user.uid === "stu-pending")), { unitPriceNtd: 100, regularPriceNtd: 100, studentDiscountNtd: 0 });
 });
 
-test("待核驗學生不能建立訂單或接單", () => {
+test("一般價格不需學生核驗；只有已核驗學生可接跑腿任務", () => {
   const repo = makeRepo("stu-pending");
-  assert.throws(() => createFreshOrder(repo), /完成學生身分核驗/);
+  const regularOrder = createFreshOrder(repo);
+  assert.equal(regularOrder.items[0].unitPriceNtd, 85);
+  assert.equal(regularOrder.items[0].studentDiscountNtd, 0);
   assert.throws(() => repo.claimOrder("order-demo-open"), /已核驗學生/);
+
+  repo.signIn("admin-001");
+  repo.updateMenuItem("moon-kitchen", "dong-01", { studentPriceNtd: 75 });
+  repo.signIn("stu-pending");
+  assert.equal(createFreshOrder(repo).items[0].unitPriceNtd, 85);
+  repo.signIn("stu-001");
+  const studentOrder = createFreshOrder(repo);
+  assert.equal(studentOrder.items[0].unitPriceNtd, 75);
+  assert.equal(studentOrder.items[0].regularUnitPriceNtd, 85);
+  assert.equal(studentOrder.items[0].studentDiscountNtd, 10);
 });
 
 test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入沿用同一筆資料", () => {
@@ -182,13 +196,20 @@ test("變更請求暫停採買；買方接受後更新小計和總額，拒絕�
   assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).status, "cancellation_requested");
 });
 
-test("完成訂單的消費者和跑腿者各可評價一次；未核驗者不能評價", () => {
+test("完成訂單的消費者和跑腿者各可評價一次；一般消費者可評價本人完成的訂單", () => {
   const repo = makeRepo();
   const order = completeOrder(repo);
   repo.addReview(order.id, { rating: 5, comment: "準時" }, "stu-001");
   repo.addReview(order.id, { rating: 4 }, "stu-002");
   assert.equal(repo.getState().reviews.length, 2);
   assert.throws(() => repo.addReview(order.id, { rating: 5 }, "stu-001"), /每人每單只能評價一次/);
+  const publicBuyer = makeRepo("stu-pending");
+  const publicOrder = createFreshOrder(publicBuyer);
+  publicBuyer.claimOrder(publicOrder.id, "stu-002");
+  publicBuyer.updateOrderStatus(publicOrder.id, "purchasing", "stu-002");
+  publicBuyer.updateOrderStatus(publicOrder.id, "ready_for_pickup", "stu-002");
+  publicBuyer.updateOrderStatus(publicOrder.id, "completed", "stu-pending");
+  assert.equal(publicBuyer.addReview(publicOrder.id, { rating: 5 }, "stu-pending").reviewerUid, "stu-pending");
   const secondOrder = completeOrder(repo);
   assert.throws(() => repo.addReview(secondOrder.id, { rating: 0 }, "stu-001"), /1 到 5/);
 });
@@ -203,7 +224,7 @@ test("訂單參與者可檢舉評價，管理者可記錄處理並隱藏評價",
   repo.hideReview(review.id, true, "admin-001");
   assert.equal(repo.getState().reports[0].status, "resolved");
   assert.equal(repo.getState().reviews[0].hidden, true);
-  assert.throws(() => repo.addReport(order.id, { category: "其他", description: "未核驗" }, "stu-pending"), /已核驗學生/);
+  assert.throws(() => repo.addReport(order.id, { category: "其他", description: "非參與者" }, "stu-pending"), /參與者/);
 });
 
 test("管理者可以維護費率、菜單及店家；學生不能修改，且費率需涵蓋店距", () => {
@@ -211,7 +232,13 @@ test("管理者可以維護費率、菜單及店家；學生不能修改，且�
   repo.updateStore("moon-kitchen", { feeBands: [{ maxKm: 0.5, feeNtd: 22 }, { maxKm: 99, feeNtd: 45 }] });
   assert.equal(feeForDistance(repo.getStore("moon-kitchen").feeBands, 0.4), 22);
   assert.throws(() => repo.updateStore("moon-kitchen", { feeBands: [{ maxKm: 0.2, feeNtd: 20 }] }), /涵蓋/);
-  const item = repo.addMenuItem("moon-kitchen", { name: "新餐點", priceNtd: 40 });
+  const item = repo.addMenuItem("moon-kitchen", { name: "新餐點", priceNtd: 40, studentPriceNtd: 30 });
+  assert.equal(item.studentPriceNtd, 30);
+  assert.throws(() => repo.addMenuItem("moon-kitchen", { name: "錯誤折扣", priceNtd: 40, studentPriceNtd: 40 }), /低於一般價格/);
+  repo.updateMenuItem("moon-kitchen", item.id, { studentPriceNtd: 25 });
+  assert.equal(repo.getStore("moon-kitchen").items.at(-1).studentPriceNtd, 25);
+  repo.updateMenuItem("moon-kitchen", item.id, { studentPriceNtd: "" });
+  assert.equal(repo.getStore("moon-kitchen").items.at(-1).studentPriceNtd, null);
   repo.updateMenuItem("moon-kitchen", item.id, { name: "新品", priceNtd: 55 });
   assert.equal(repo.getState().stores.find((store) => store.id === "moon-kitchen").items.at(-1).name, "新品");
   assert.throws(() => repo.addStore({ name: "未授權", area: "back_gate", category: "小食" }, "stu-001"), /管理者/);

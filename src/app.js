@@ -1,10 +1,10 @@
-import { MockRepository } from "./repository.js?v=location-map-20261216";
-import { formatNtd } from "./mock-data.js?v=location-map-20261216";
-import { renderApp } from "./views.js?v=location-map-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=location-map-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=location-map-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=location-map-20261216";
-import { feeForDistance } from "./domain.js?v=location-map-20261216";
+import { MockRepository } from "./repository.js?v=student-pricing-20261216";
+import { formatNtd } from "./mock-data.js?v=student-pricing-20261216";
+import { renderApp } from "./views.js?v=student-pricing-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=student-pricing-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=student-pricing-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-pricing-20261216";
+import { feeForDistance, priceForCustomer } from "./domain.js?v=student-pricing-20261216";
 
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 let activeLocationMap = null;
@@ -209,16 +209,17 @@ function addCart(storeId, itemId) {
   if (itemStore?.acceptingOrders === false) { toast("店家尚未確認與本站合作，目前只提供店家資訊參考。", "info"); return; }
   if (!item || !item.available || !itemStore.isOpen) { toast("這個品項目前無法加入訂單。", "error"); return; }
   const user = currentUser();
-  if (!user || user.studentStatus !== "approved") { toast("請先完成學生身分核驗。", "error"); return; }
+  if (!user) { toast("請先使用 Google 帳號登入。", "error"); return; }
   const otherStoreInCart = ui.cart.find((row) => row.storeId !== storeId);
   if (otherStoreInCart) {
     openModal({ title: "一張訂單限一家店", message: "目前購物清單已有其他店家的餐點。清空目前餐點並切換到這間店嗎？", confirmText: "清空並切換", danger: false, action: { type: "switch-store", storeId, itemId } });
     return;
   }
+  const price = priceForCustomer(item, user);
   const existing = ui.cart.find((row) => row.itemId === itemId);
   if (existing) existing.quantity = Math.min(20, existing.quantity + 1);
-  else ui.cart.push({ storeId, itemId, name: item.name, priceNtd: item.priceNtd, quantity: 1 });
-  toast(`${item.name} 已加入訂單`); render();
+  else ui.cart.push({ storeId, itemId, name: item.name, priceNtd: price.unitPriceNtd, regularPriceNtd: price.regularPriceNtd, quantity: 1 });
+  toast(price.studentDiscountNtd ? `${item.name} 已加入訂單，已套用學生價` : `${item.name} 已加入訂單`); render();
 }
 
 function updateCart(itemId, delta) {
@@ -295,16 +296,19 @@ function handleAction(target) {
       case "cart-minus": updateCart(target.dataset.itemId, -1); break;
       case "clear-cart": clearCart(); render(); toast("已清空訂單餐點"); break;
       case "go-checkout":
-        if (currentUser()?.studentStatus !== "approved") { toast("完成學生身分核驗後即可下單。", "error"); break; }
+        if (!currentUser()) { toast("請先使用 Google 帳號登入。", "error"); break; }
         if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen || repo.getStore(ui.selectedStoreId)?.acceptingOrders === false) { toast("本站目前尚未開放此店家的線上代買。", "error"); break; }
         {
           const store = repo.getStore(ui.selectedStoreId);
+          const user = currentUser();
           const refreshedCart = ui.cart.map((row) => {
             const item = store.items.find((entry) => entry.id === row.itemId);
-            return item?.available ? { ...row, name: item.name, priceNtd: item.priceNtd } : null;
+            if (!item?.available) return null;
+            const price = priceForCustomer(item, user);
+            return { ...row, name: item.name, priceNtd: price.unitPriceNtd, regularPriceNtd: price.regularPriceNtd };
           });
           if (refreshedCart.some((row) => !row)) { toast("部分餐點已售完或下架，請返回調整餐點。", "error"); break; }
-          const priceChanged = refreshedCart.some((row, index) => row.priceNtd !== ui.cart[index].priceNtd || row.name !== ui.cart[index].name);
+          const priceChanged = refreshedCart.some((row, index) => row.priceNtd !== ui.cart[index].priceNtd || row.regularPriceNtd !== ui.cart[index].regularPriceNtd || row.name !== ui.cart[index].name);
           ui.cart = refreshedCart;
           if (priceChanged) toast("菜單已更新，請確認最新品項與金額。", "info");
         }
@@ -418,8 +422,8 @@ function handleSubmit(form, event) {
         break;
       }
       case "fee-bands": repo.updateStore(form.dataset.storeId, { feeBands: parseFeeBands(data.bands) }); render(); toast("店家距離費率已更新，套用於新訂單。"); break;
-      case "add-menu": repo.addMenuItem(form.dataset.storeId, { name: data.name, description: data.description, priceNtd: data.priceNtd }); render(); toast("菜單品項已新增。"); break;
-      case "edit-menu-item": repo.updateMenuItem(form.dataset.storeId, form.dataset.itemId, { name: data.name, description: data.description, priceNtd: data.priceNtd }); render(); toast("菜單已更新；既有訂單保留原快照。"); break;
+      case "add-menu": repo.addMenuItem(form.dataset.storeId, { name: data.name, description: data.description, priceNtd: data.priceNtd, studentPriceNtd: data.studentPriceNtd }); render(); toast("菜單的一般價與學生價已儲存。"); break;
+      case "edit-menu-item": repo.updateMenuItem(form.dataset.storeId, form.dataset.itemId, { name: data.name, description: data.description, priceNtd: data.priceNtd, studentPriceNtd: data.studentPriceNtd }); render(); toast("菜單價格已更新；既有訂單保留原快照。"); break;
       case "edit-store": repo.updateStore(form.dataset.storeId, data); render(); toast("店家資料已更新；既有訂單保留原快照。"); break;
       case "add-store": repo.addStore(data); render(); toast("指定店家已新增，預設為休息狀態。"); break;
       case "admin-order-search": ui.adminOrderFilter = { id: String(data.id || "").trim(), status: data.status || "all", date: data.date || "" }; render(); break;

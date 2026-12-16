@@ -50,3 +50,16 @@ export function canReview(order, reviewerUid) {
 export function isApprovedStudent(user) {
   return Boolean(user && !user.isAdmin && user.studentStatus === "approved");
 }
+
+export function priceForCustomer(item, user) {
+  const regularPriceNtd = Number(item?.priceNtd);
+  if (!Number.isInteger(regularPriceNtd) || regularPriceNtd < 0) throw new Error("一般價格無效");
+  const rawStudentPrice = item?.studentPriceNtd;
+  const studentPriceNtd = rawStudentPrice === undefined || rawStudentPrice === null || rawStudentPrice === "" ? null : Number(rawStudentPrice);
+  const hasStudentPrice = isApprovedStudent(user)
+    && Number.isInteger(studentPriceNtd)
+    && studentPriceNtd >= 0
+    && studentPriceNtd < regularPriceNtd;
+  const unitPriceNtd = hasStudentPrice ? studentPriceNtd : regularPriceNtd;
+  return { unitPriceNtd, regularPriceNtd, studentDiscountNtd: regularPriceNtd - unitPriceNtd };
+}
