@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=experience-login-fallback-20261216";
-import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-login-fallback-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=experience-login-fallback-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=google-order-experience-20261216";
+import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=google-order-experience-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=google-order-experience-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -115,7 +115,7 @@ function shell(state, user, page, content, ui) {
   return `<div class="app-shell">
     <aside class="sidebar"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a>
       <div class="sidebar-label">MENU</div><nav class="sidebar-nav">${nav.map(([key, label, glyph]) => `<button class="nav-link ${page === key ? "active" : ""}" data-action="navigate" data-page="${key}" aria-label="${label}" title="${label}">${icon(glyph)}<span>${label}</span>${key === "runner" && openCount ? `<i class="nav-count">${openCount}</i>` : ""}</button>`).join("")}</nav>
-      <div class="sidebar-spacer"></div><div class="service-card"><span class="service-dot"></span><div><strong>下單與接單體驗</strong><small>不收款・本機資料</small></div></div><div class="sidebar-bottom"><p>體驗訂單不會送至店家<br />付款功能已停用</p></div>
+      <div class="sidebar-spacer"></div><div class="service-card"><span class="service-dot"></span><div><strong>下單與接單體驗</strong><small>不收款・本機資料</small></div></div><div class="sidebar-bottom"><p>體驗訂單不會送至店家<br />可選付款方式，不會扣款</p></div>
     </aside>
     <main class="main-panel"><header class="topbar"><div class="mobile-brand"><span class="brand-mark">${icon("bag", 18)}</span><strong>巷口代買</strong></div><div class="topbar-context"><span class="context-dot"></span> 校園生活補給站 <span class="context-sep">/</span> ${page === "discover" || page === "store" || page === "checkout" ? "周邊店家資訊" : page === "orders" || page === "order" ? "展示訂單" : page === "runner" ? "展示跑腿流程" : page === "admin" ? "管理控制台" : "個人資料"}</div>
       <div class="topbar-actions">${user.isExperience ? `<button class="btn btn-secondary btn-small experience-switch" data-action="experience-switch-role">切換${user.experienceRole === "runner" ? "消費者" : "跑腿者"}體驗</button>` : `<span class="demo-mode">${icon("shield", 15)} Google 帳號</span>`}<div class="account-indicator"><span class="avatar avatar-small ${user.isAdmin ? "avatar-admin" : ""}">${user.isAdmin ? icon("shield", 15) : esc(initials(user.displayName))}</span><span>${esc(user.displayName)}${user.isAdmin ? " · 管理者" : ""}</span></div><button class="icon-button logout-button" aria-label="登出" title="登出" data-action="logout">↗</button></div>

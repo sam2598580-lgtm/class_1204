@@ -1,10 +1,10 @@
-import { MockRepository } from "./repository.js?v=experience-login-fallback-20261216";
-import { formatNtd } from "./mock-data.js?v=experience-login-fallback-20261216";
-import { renderApp } from "./views.js?v=experience-login-fallback-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=experience-login-fallback-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=experience-login-fallback-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-login-fallback-20261216";
-import { feeForDistance, priceForCustomer } from "./domain.js?v=experience-login-fallback-20261216";
+import { MockRepository } from "./repository.js?v=google-order-experience-20261216";
+import { formatNtd } from "./mock-data.js?v=google-order-experience-20261216";
+import { renderApp } from "./views.js?v=google-order-experience-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=google-order-experience-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=google-order-experience-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=google-order-experience-20261216";
+import { feeForDistance, priceForCustomer } from "./domain.js?v=google-order-experience-20261216";
 
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 let activeLocationMap = null;

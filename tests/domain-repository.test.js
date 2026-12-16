@@ -111,6 +111,20 @@ test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入�
   assert.equal(restored.getCurrentUser(), null, "App localStorage must not restore a Google session without Firebase Auth");
 });
 
+test("一般 Google 登入會自動開啟全店下單及不收款付款體驗", () => {
+  const repo = new MockRepository(new MemoryStorage());
+  repo.signInGoogle({ uid: "firebase-ordering", email: "buyer@example.edu", displayName: "一般登入者" });
+  const stores = repo.getState().stores.filter((store) => store.active);
+  assert.equal(stores.length, 29);
+  assert.ok(stores.every((store) => store.isOpen && store.acceptingOrders && store.items.some((item) => item.available)));
+  const store = stores.find((entry) => entry.id === "alley-noodle");
+  const item = store.items.find((entry) => entry.available);
+  const order = repo.createOrder({ storeId: store.id, items: [{ itemId: item.id, quantity: 1 }], paymentMethod: "line_pay" });
+  assert.equal(order.paymentMethod, "line_pay");
+  assert.equal(order.paymentStatus, "not_collected");
+  assert.equal(order.experienceOnly, true);
+});
+
 test("管理者核驗通過後，同一學生帳號可建立訂單並承接他人訂單", () => {
   const repo = makeRepo("admin-001");
   repo.setStudentStatus("stu-pending", "approved", "校務資料確認完成");

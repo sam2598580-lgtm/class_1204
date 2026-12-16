@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=experience-login-fallback-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-login-fallback-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-login-fallback-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=google-order-experience-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=google-order-experience-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=google-order-experience-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -105,6 +105,7 @@ export class MockRepository {
       }
       state.currentUserId = appUid;
     });
+    this.enableExperienceMode();
     return this.getCurrentUser();
   }
   setGoogleStudentVerification(googleUid, verification) {

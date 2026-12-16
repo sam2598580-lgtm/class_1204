@@ -176,6 +176,12 @@ test("全部 29 間店的結帳頁都提供三種付款方式畫面", () => {
   }
 });
 
+test("登入後的側欄清楚說明可選付款方式但不會扣款", () => {
+  const html = renderApp(asUser("stu-001"), "discover", {});
+  assert.match(html, /可選付款方式，不會扣款/);
+  assert.doesNotMatch(html, /付款功能已停用/);
+});
+
 test("真實 Google 學生可以拍照或選擇學生證，展示帳號不能提交照片", () => {
   const state = createSeedState();
   const applicant = { uid: "google-student-01", displayName: "測試學生", email: "student@example.edu", studentStatus: "pending", authProvider: "google" };
