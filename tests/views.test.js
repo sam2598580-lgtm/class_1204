@@ -61,7 +61,7 @@ test("店家詳情使用站內菜單選品，不把消費者導去外部菜單",
   const menu = renderApp(state, "store", { guest: true, selectedStoreId: "manshiki", area: "all", cart: [] });
   assert.match(menu, /炙燒牛丼/);
   assert.match(menu, /一般價 \$150/);
-  assert.match(menu, /Uber Eats 公開菜單/);
+  assert.match(menu, /菜單價格參考/);
   assert.match(menu, /data-action="add-cart" data-store-id="manshiki"/);
   assert.doesNotMatch(menu, /ubereats\.com\/tw\/store/);
   const selected = renderApp(state, "store", {
@@ -88,7 +88,7 @@ test("校園內三家分店菜單依類別整理並能加入選餐清單", () =>
     assert.match(html, new RegExp(itemName));
     assert.match(html, new RegExp(category));
     assert.match(html, new RegExp(`data-action="add-cart" data-store-id="${storeId}"`));
-    assert.match(html, /分店菜單版本/);
+    assert.match(html, /可直接選餐加入清單/);
   }
 });
 
@@ -153,11 +153,11 @@ test("已核驗學生可選菜單並進入不付款體驗結帳", () => {
   assert.match(store, /data-action="cart-plus"/);
   assert.match(store, /選餐清單/);
   const checkout = renderApp(state, "checkout", ui);
-  assert.match(checkout, /建立體驗訂單（不付款）/);
-  assert.match(checkout, /此流程不會收款/);
+  assert.match(checkout, /建立訂單/);
+  assert.match(checkout, /不會實際收款/);
   assert.doesNotMatch(checkout, /模擬付款並建立訂單/);
   assert.match(renderApp(state, "orders", ui), /我的訂單/);
-  assert.match(renderApp(asUser("stu-002"), "order", { selectedOrderId: "order-demo-open" }), /體驗訂單不會收款/);
+  assert.match(renderApp(asUser("stu-002"), "order", { selectedOrderId: "order-demo-open" }), /不會實際收款/);
 });
 
 test("真實 Google 學生可以拍照或選擇學生證，展示帳號不能提交照片", () => {

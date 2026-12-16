@@ -1,10 +1,10 @@
-import { MockRepository } from "./repository.js?v=student-verification-polish-20261216";
-import { formatNtd } from "./mock-data.js?v=student-verification-polish-20261216";
-import { renderApp } from "./views.js?v=student-verification-polish-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=student-verification-polish-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=student-verification-polish-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-verification-polish-20261216";
-import { feeForDistance, priceForCustomer } from "./domain.js?v=student-verification-polish-20261216";
+import { MockRepository } from "./repository.js?v=all-stores-menu-20261216";
+import { formatNtd } from "./mock-data.js?v=all-stores-menu-20261216";
+import { renderApp } from "./views.js?v=all-stores-menu-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=all-stores-menu-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=all-stores-menu-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=all-stores-menu-20261216";
+import { feeForDistance, priceForCustomer } from "./domain.js?v=all-stores-menu-20261216";
 
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 let activeLocationMap = null;

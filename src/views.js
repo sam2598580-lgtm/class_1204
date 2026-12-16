@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=student-verification-polish-20261216";
-import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=student-verification-polish-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=student-verification-polish-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=all-stores-menu-20261216";
+import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=all-stores-menu-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=all-stores-menu-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -133,9 +133,9 @@ function dashboardView(state, user, ui) {
   const myOrders = state.orders.filter((order) => order.customerUid === user.uid).length;
   return `${pageHeading("中央大學周邊店家", `晚上好，${esc(user.displayName)}`, "查找周邊餐飲、挑選菜單，並體驗下單與跑腿接單流程；不會付款。", `<span class="hours-chip">${icon("clock", 16)} 資訊更新：2026/12/16</span>`)}
     ${user.studentStatus !== "approved" ? verificationNotice(user) : ""}
-    <section class="hero-card"><div class="hero-copy"><span class="hero-tag">中央大學 · 校園與周邊店家指南</span><h2>附近有什麼好吃？</h2><p>餐飲、咖啡與飲料店一次找，公開菜單、店址與距離都整理在這裡。</p><button class="btn btn-light" data-action="scroll-stores">瀏覽店家 ${icon("arrow", 17)}</button></div><div class="hero-visual" aria-hidden="true"><div class="hero-sun"></div><div class="hero-plate"><span></span><i></i><b></b></div><div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✦</div><div class="hero-leaf">✽</div></div><div class="hero-bottom-note">地址與菜單資料附公開來源　·　品項及營業時間以店家公告為準</div></section>
+    <section class="hero-card"><div class="hero-copy"><span class="hero-tag">中央大學 · 校園與周邊店家指南</span><h2>附近有什麼好吃？</h2><p>餐飲、咖啡與飲料店一次找，進店即可挑選餐點、查看地址與距離。</p><button class="btn btn-light" data-action="scroll-stores">瀏覽店家 ${icon("arrow", 17)}</button></div><div class="hero-visual" aria-hidden="true"><div class="hero-sun"></div><div class="hero-plate"><span></span><i></i><b></b></div><div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✦</div><div class="hero-leaf">✽</div></div><div class="hero-bottom-note">每家店都能直接選餐　·　供應與實際價格請以店家公告為準</div></section>
     <div class="stat-grid"><div class="stat-card"><span class="stat-icon peach">${icon("store", 18)}</span><div><small>已整理店家</small><strong>${activeStores.length}<em> 間</em></strong></div></div><div class="stat-card"><span class="stat-icon mint">${icon("pin", 18)}</span><div><small>整理範圍</small><strong class="stat-text">宵夜街・後門・校園內</strong></div></div><div class="stat-card"><span class="stat-icon lavender">${icon("bag", 18)}</span><div><small>本機體驗下單</small><strong>${available ? "可體驗" : "暫不可體驗"}</strong></div></div></div>
-    <section class="section-block" id="store-section"><div class="section-heading"><div><p class="eyebrow">NEAR CAMPUS</p><h2>附近店家・共 ${activeStores.length} 間</h2><p>可直接看已公開菜單；其他店提供菜單搜尋入口。距離為直線估算，路線請開地圖查看。</p></div><button class="text-button" data-action="navigate" data-page="stores">完整名錄 ${icon("arrow", 16)}</button></div>
+    <section class="section-block" id="store-section"><div class="section-heading"><div><p class="eyebrow">NEAR CAMPUS</p><h2>附近店家・共 ${activeStores.length} 間</h2><p>每家店都能直接選餐。距離為直線估算，路線請開地圖查看。</p></div><button class="text-button" data-action="navigate" data-page="stores">完整名錄 ${icon("arrow", 16)}</button></div>
       ${storeToolbar(ui, activeStores)}
       <div class="store-grid">${storeCards(visibleStores(activeStores, ui), ui)}</div>
     </section>
@@ -203,7 +203,7 @@ function menuSection(store, ui, user) {
     if (!categories.has(category)) categories.set(category, []);
     categories.get(category).push(item);
   }
-  const menuSourceNote = "照片協助辨識餐點；品項、價格與當日供應請以店家公告為準。";
+  const menuSourceNote = "可直接選餐加入清單；參考品項、價格與當日供應請以店家公告為準。";
   const menuContents = store.items.length
     ? `<div class="menu-categories">${[...categories.entries()].map(([category, items], index) => `<details class="menu-category" ${index === 0 ? "open" : ""}><summary><strong>${esc(category)}</strong><span>${items.length} 項</span></summary><div class="menu-list">${items.map((item) => menuItemCard(store, item, ui, user)).join("")}</div></details>`).join("")}</div><p class="menu-source-note">${menuSourceNote}</p>`
     : `<div class="empty-state compact-empty menu-pending"><span>☷</span><strong>這家店的菜單正在整理中</strong><p>目前尚未整理好可確認的餐點與價格。</p></div>`;
@@ -365,7 +365,7 @@ function adminOperations(state, ui) {
 
 function storesPage(state, ui) {
   const stores = visibleStores(state.stores, ui);
-  return `${pageHeading("CAMPUS STORES", "中央大學周邊店家", `目前整理 ${state.stores.filter((store) => store.active).length} 間餐飲、飲料與咖啡店；可查看地址、公開菜單與距離。`)}${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div>`;
+  return `${pageHeading("CAMPUS STORES", "中央大學周邊店家", `目前整理 ${state.stores.filter((store) => store.active).length} 間餐飲、飲料與咖啡店；每家都能查看地址、挑選餐點與估算距離。`)}${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div>`;
 }
 
 function modalView(modal) {
@@ -391,8 +391,8 @@ export function renderApp(state, page, ui) {
 function guestBrowseView(state, page, ui) {
   if (page === "store") {
     const store = getStore(state, ui.selectedStoreId);
-    if (store?.active) return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button></div><div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">店家資訊參考</span><small>選好餐點後仍需向店家確認</small></div></div>${storeInfoPanel(store, ui)}${pricingPolicyNote()}${menuSection(store, ui, null)}</div></main>`;
+    if (store?.active) return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button></div><div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">可挑選餐點</span><small>登入後可建立體驗訂單</small></div></div>${storeInfoPanel(store, ui)}${pricingPolicyNote()}${menuSection(store, ui, null)}</div></main>`;
   }
   const stores = visibleStores(state.stores, ui);
-  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與店內可選餐點。訪客可先看菜單；登入 Google 或開始體驗後可建立不付款訂單。</p></section>${pricingPolicyNote()}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>有核實菜單的店家可直接選餐，其他店家會標示菜單待補。</p></div></div>${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
+  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與店內可選餐點。訪客可先選餐；登入 Google 或開始體驗後可建立不付款訂單。</p></section>${pricingPolicyNote()}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>點進店家即可挑選餐點加入清單。</p></div></div>${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
 }

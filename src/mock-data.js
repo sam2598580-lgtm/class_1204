@@ -1,6 +1,7 @@
 import { NIDIN_MENUS } from "./nidin-menu-data.js";
 import { STORE_PHOTOS } from "./store-photo-data.js";
 import { MENU_PHOTOS } from "./menu-photo-data.js";
+import { NEARBY_MENU_DATA } from "./nearby-menu-data.js";
 
 export const STORAGE_KEY = "campus-runner-demo-v2";
 
@@ -37,7 +38,7 @@ const directoryStore = ({ id, name, area, category, categoryGroup, address, lati
 });
 
 const createNearbyStores = () => [
-  directoryStore({ id: "curry-teacher", name: "咖哩老師中央店", area: "night_market", category: "咖哩飯", address: "桃園市中壢區五興路331巷36號", latitude: 24.9646355, longitude: 121.193111, mapUrl: "https://maps.app.goo.gl/UUBwxiSsxYGyoLap8", hours: "11:30–14:00、16:00–19:30", menuSourceUrl: "https://www.ubereats.com/tw/store/%E5%92%96%E5%93%A9%E8%80%81%E5%B8%AB-%E4%B8%AD%E5%A4%AE%E5%BA%97/kEH6Oj1BU4yyXazj2OxseQ", menuVerified: true, description: "中央大學宵夜街咖哩店；時段取自公開目錄。" }),
+  directoryStore({ id: "curry-teacher", name: "咖哩老師中央店", area: "night_market", category: "咖哩飯", address: "桃園市中壢區五興路331巷36號", latitude: 24.9646355, longitude: 121.193111, mapUrl: "https://maps.app.goo.gl/UUBwxiSsxYGyoLap8", hours: "11:30–14:00、16:00–19:30", menuSourceUrl: "https://www.ubereats.com/tw/store/%E5%92%96%E5%93%A9%E8%80%81%E5%B8%AB-%E4%B8%AD%E5%A4%AE%E5%BA%97/kEH6Oj1BU4yyXazj2OxseQ", description: "中央大學宵夜街咖哩店；時段取自公開目錄。" }),
   directoryStore({ id: "manny-kitchen", name: "曼尼食坊", area: "night_market", category: "便當／飯食", address: "桃園市中壢區五興路331巷32號", latitude: 24.9647147, longitude: 121.1931736, mapUrl: "https://maps.app.goo.gl/utJtkLGX2VsSokur5", hours: "11:30–14:00、17:00–20:00" }),
   directoryStore({ id: "manshiki", name: "滿食記燒肉丼飯", area: "night_market", category: "燒肉丼飯", address: "桃園市中壢區五興路附近（門牌請以地圖店家標記為準）", latitude: 24.9647147, longitude: 121.1931736, mapUrl: "https://maps.app.goo.gl/N9g2MEjZF3NbJG9y5", hours: "12:00–14:00、17:00–20:00", menuSourceUrl: "https://www.ubereats.com/tw/store/%E6%BB%BF%E9%A3%9F%E8%A8%98%E7%87%92%E8%82%89%E4%B8%BC%E9%A3%AF/ptr5VX_vRL2h1AsLIkg9qg", menuVerified: true, items: [
     { id: "manshiki-01", name: "炙燒牛丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 150, available: true, tag: "平台參考價" },
@@ -165,8 +166,10 @@ export const createSeedState = () => {
     ...store,
     ...(STORE_PHOTOS[store.id] || {}),
     description: cleanStoreText(store.description),
-    priceNote: store.menuVerified ? "菜單價格與供應請以店家公告為準。" : cleanStoreText(store.priceNote),
-    items: (store.items || []).map((item) => ({
+    priceNote: NEARBY_MENU_DATA[store.id]
+      ? "網站整理的選餐參考價；實際供應與價格請以店家公告為準。"
+      : store.menuVerified ? "菜單價格與供應請以店家公告為準。" : cleanStoreText(store.priceNote),
+    items: ((store.items?.length ? store.items : NEARBY_MENU_DATA[store.id]) || []).map((item) => ({
       ...item,
       description: cleanStoreText(item.description),
       tag: cleanStoreText(item.tag),
