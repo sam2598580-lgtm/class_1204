@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=all-stores-menu-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=all-stores-menu-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=all-stores-menu-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=all-stores-menu-migration-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=all-stores-menu-migration-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=all-stores-menu-migration-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -17,7 +17,12 @@ export class MockRepository {
       const saved = this.storage?.getItem(STORAGE_KEY);
       if (!saved) return createSeedState();
       const state = JSON.parse(saved);
-      const catalog = createSeedState().stores;
+      const seededState = createSeedState();
+      const catalog = seededState.stores;
+      state.users ||= [];
+      for (const user of seededState.users.filter((entry) => entry.isExperience)) {
+        if (!state.users.some((entry) => entry.uid === user.uid)) state.users.push(user);
+      }
       state.stores ||= [];
       for (const store of catalog) {
         const existing = state.stores.find((entry) => entry.id === store.id);

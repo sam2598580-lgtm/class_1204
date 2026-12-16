@@ -77,6 +77,17 @@ test("舊版瀏覽器資料缺少菜單時會補入選餐品項且不保留外�
   assert.equal(migrated.menuSourceUrl, undefined);
 });
 
+test("舊版瀏覽器資料缺少體驗帳號時會自動補齊", () => {
+  const storage = new MemoryStorage();
+  const oldState = createSeedState();
+  oldState.users = oldState.users.filter((user) => !user.isExperience);
+  storage.value = JSON.stringify(oldState);
+  const repo = new MockRepository(storage);
+  repo.signIn("experience-buyer");
+  assert.equal(repo.getCurrentUser().experienceRole, "buyer");
+  assert.ok(repo.getState().users.some((user) => user.uid === "experience-runner"));
+});
+
 test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入沿用同一筆資料", () => {
   const storage = new MemoryStorage();
   const repo = new MockRepository(storage);

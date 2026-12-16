@@ -1,4 +1,4 @@
-import { firebaseConfig } from "./firebase-config.js?v=all-stores-menu-20261216";
+import { firebaseConfig } from "./firebase-config.js?v=all-stores-menu-migration-20261216";
 
 const firebaseSdk = "https://www.gstatic.com/firebasejs/11.0.2/";
 const collectionName = "studentVerifications";
