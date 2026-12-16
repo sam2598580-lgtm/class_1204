@@ -22,6 +22,8 @@ GitHub Pages 是靜態主機，Firebase Web App 的用戶端設定已填入 [src
 
 這個流程使用 Cloud Firestore，不使用 Cloud Storage，因此不需為 Storage 升級 Blaze；Firestore 本身仍需在 Firebase 專案建立。Firestore 資料庫位置一經建立無法變更，建議選台灣 `asia-east1`。建立後請部署本 repo 的 `firestore.rules`（使用 Firebase CLI：`firebase deploy --only firestore:rules`，或在 Firebase Console → Firestore → 規則貼入同一份規則並發布）。規則部署前，真實學生上傳和管理者審核會被拒絕。
 
+截至 2026-12-16，使用者選擇暫不建立 Firestore。學生證程式及規則目前只在本機 repo，尚未推送或部署；公開網站仍使用舊的展示核驗流程。
+
 Firestore 的免費配額有限，應在 Firebase Console 留意使用量與預算通知。學生證屬敏感個資，請只拍攝核驗所需範圍，避免把照片貼到公開議題或展示畫面。
 
 ## 本機執行
@@ -46,8 +48,9 @@ node --test
 
 測試表、驗收報告、三分鐘操作體驗影片及三頁簡報位於：
 
-- [操作試驗檢核表](testing/執行版_2026-12-16/操作試驗檢核表.csv)
-- [AI技術檢核表](testing/執行版_2026-12-16/AI技術檢核表.csv)
-- [系統測試與驗收報告](testing/執行版_2026-12-16/系統測試與驗收報告.md)
+- [原始操作試驗檢核表](testing/執行版_2026-12-16/操作試驗檢核表.csv)
+- [學生證功能補充操作試驗檢核表](testing/補充版_2026-12-16/操作試驗檢核表.csv)
+- [學生證功能補充 AI 技術檢核表](testing/補充版_2026-12-16/AI技術檢核表.csv)
+- [學生證功能補充系統測試與驗收報告](testing/補充版_2026-12-16/系統測試與驗收報告.md)
 - [三分鐘操作體驗影片](deliverables/2026-12-16/校園代買網站操作體驗_3分鐘.mp4)
 - [三頁系統介紹簡報](deliverables/2026-12-16/校園代買系統介紹_3頁簡報.pptx)
