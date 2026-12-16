@@ -182,7 +182,7 @@ function menuItemCard(store, item, ui, user) {
     : count
       ? `<div class="quantity-control"><button type="button" data-action="cart-minus" data-item-id="${esc(item.id)}" aria-label="減少${esc(item.name)}">−</button><span>${count}</span><button type="button" data-action="cart-plus" data-item-id="${esc(item.id)}" aria-label="增加${esc(item.name)}">＋</button></div>`
       : `<button class="add-button menu-add-button" type="button" data-action="add-cart" data-store-id="${esc(store.id)}" data-item-id="${esc(item.id)}">＋<span>加入</span></button>`;
-  return `<article class="menu-item${item.available ? "" : " unavailable"}"><div class="menu-item-art art-${artIndex}">${storeEmoji(store)}<span>${item.tag ? esc(item.tag) : "菜單"}</span></div><div class="menu-item-copy"><div class="menu-item-title"><h3>${esc(item.name)}</h3></div><p>${esc(item.description)}</p>${menuItemPrice(item, user)}</div><div class="menu-item-action">${action}</div></article>`;
+  return `<article class="menu-item${item.available ? "" : " unavailable"}"><div class="menu-item-art art-${artIndex}">${storeEmoji(store)}<span>${item.tag ? esc(item.tag) : "菜單"}</span></div><div class="menu-item-copy"><div class="menu-item-title"><h3>${esc(item.name)}</h3></div>${item.description ? `<p>${esc(item.description)}</p>` : ""}${menuItemPrice(item, user)}</div><div class="menu-item-action">${action}</div></article>`;
 }
 
 function menuSection(store, ui, user) {
@@ -190,8 +190,20 @@ function menuSection(store, ui, user) {
   const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cartItems.reduce((sum, item) => sum + item.priceNtd * item.quantity, 0);
   const sourceLabel = store.menuSourceUrl?.includes("ubereats.com") ? "Uber Eats 公開菜單" : store.menuSourceUrl?.includes("nidin.shop") ? "你訂分店公開菜單" : store.menuSourceUrl ? "店家公開菜單資訊" : "尚無可核對的分店菜單";
+  const isNidinMenu = store.menuSourceUrl?.includes("nidin.shop");
+  const categories = new Map();
+  for (const item of store.items) {
+    const category = item.category || "店內人氣品項";
+    if (!categories.has(category)) categories.set(category, []);
+    categories.get(category).push(item);
+  }
+  const menuSourceNote = isNidinMenu
+    ? `品項與價格整理自${sourceLabel}${store.menuUpdatedAt ? `（分店菜單版本 ${esc(store.menuUpdatedAt.slice(0, 10))}）` : ""}；本頁列出公開菜單中有標價的品項，客製內容與現場供應請以店家公告為準。`
+    : store.menuSourceUrl?.includes("ubereats.com")
+      ? `菜單資料：${sourceLabel}。價格為公開外送平台參考價，店內實際售價與供應以店家公告為準。`
+      : `菜單資料：${sourceLabel}。品項、價格及供應以店家公告為準。`;
   const menuContents = store.items.length
-    ? `<div class="menu-list">${store.items.map((item) => menuItemCard(store, item, ui, user)).join("")}</div><p class="menu-source-note">菜單資料：${sourceLabel}。公開外送價格僅供參考，店內實際售價與供應以店家公告為準。</p>`
+    ? `<div class="menu-categories">${[...categories.entries()].map(([category, items], index) => `<details class="menu-category" ${index === 0 ? "open" : ""}><summary><strong>${esc(category)}</strong><span>${items.length} 項</span></summary><div class="menu-list">${items.map((item) => menuItemCard(store, item, ui, user)).join("")}</div></details>`).join("")}</div><p class="menu-source-note">${menuSourceNote}</p>`
     : `<div class="empty-state compact-empty menu-pending"><span>☷</span><strong>這家店的菜單正在整理中</strong><p>${store.menuSourceUrl ? `已找到${sourceLabel}，但目前還沒有整理好可核對的品項與價格。` : "目前還沒有找到可核對的公開品項與價格，因此不會列出猜測的餐點。"}</p></div>`;
   const cartContents = cartItems.length
     ? `<div class="cart-lines">${cartItems.map((item) => `<div class="cart-line"><div><strong>${esc(item.name)}</strong><small>${formatNtd(item.priceNtd)} × ${item.quantity}</small></div><div class="quantity-control"><button type="button" data-action="cart-minus" data-item-id="${esc(item.itemId)}" aria-label="減少${esc(item.name)}">−</button><span>${item.quantity}</span><button type="button" data-action="cart-plus" data-item-id="${esc(item.itemId)}" aria-label="增加${esc(item.name)}">＋</button></div></div>`).join("")}</div><div class="cart-subtotal"><span>選餐小計</span><strong>${formatNtd(subtotal)}</strong></div><button type="button" class="text-button clear-selection" data-action="clear-cart">清空選餐</button>`

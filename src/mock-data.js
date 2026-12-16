@@ -1,3 +1,5 @@
+import { NIDIN_MENUS } from "./nidin-menu-data.js";
+
 export const STORAGE_KEY = "campus-runner-demo-v2";
 
 const directorySource = {
@@ -16,13 +18,13 @@ const storeDefaults = {
   priceNote: "目前尚未核對完整電子菜單，因此暫不列未確認的品項與價格；請以店家公告為準。",
 };
 
-const directoryStore = ({ id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours = "營業時間請以店家當日公告為準", menuSourceUrl, sourceUrl: sourceOverride, menuSearchName = name, menuVerified = false, items = [], description }) => ({
+const directoryStore = ({ id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours = "營業時間請以店家當日公告為準", menuSourceUrl, menuUpdatedAt, sourceUrl: sourceOverride, menuSearchName = name, menuVerified = false, items = [], description }) => ({
   ...storeDefaults,
   feeBands: storeDefaults.feeBands.map((band) => ({ ...band })),
   items: items.map((item) => ({ ...item })),
   id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours,
   sourceUrl: sourceOverride || directorySource[area === "back_gate" ? "back_gate" : area === "campus" || categoryGroup === "drink" ? "drinks" : "night_market"],
-  menuSourceUrl,
+  menuSourceUrl, menuUpdatedAt,
   menuSearchUrl: `https://www.google.com/search?q=${encodeURIComponent(`${menuSearchName} 中央大學 菜單`)}`,
   priceNote: menuVerified
     ? "已找到分店公開菜單來源；實際供應、客製選項與店內價格以店家公告為準。"
@@ -66,9 +68,9 @@ const createNearbyStores = () => [
   directoryStore({ id: "tea-painting", name: "茶繪", area: "night_market", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區五興路331巷28-2號", latitude: 24.9644891, longitude: 121.1932749, mapUrl: "https://maps.app.goo.gl/1HGdomK3Aa4VYQsD8", hours: "每日 12:00–00:00" }),
   directoryStore({ id: "licheng-drink", name: "立橙茶飲", area: "night_market", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區五興路390號", latitude: 24.965003, longitude: 121.1936768, mapUrl: "https://maps.app.goo.gl/w6i5pzgcTYK1MGRTA", hours: "每日 11:30–00:00" }),
   directoryStore({ id: "shack-tea", name: "夏克堤 SHAKE TEA", area: "night_market", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區五興路附近（門牌以地圖店家標記為準）", latitude: 24.965, longitude: 121.1934, mapUrl: "https://maps.app.goo.gl/Q6bhLAvGwujbdL7q6", hours: "週一至週四、週六 12:00–23:00；其餘時段請洽店家" }),
-  directoryStore({ id: "wooden-house-waffle", name: "小木屋鬆餅中央店", area: "campus", category: "鬆餅／飲品", categoryGroup: "drink", address: "桃園市中壢區中大路300號志希館", latitude: 24.9700042, longitude: 121.1933799, mapUrl: "https://maps.app.goo.gl/j54uGi1WNYandeTR7", menuSourceUrl: "https://order.nidin.shop/menu/13272", menuVerified: true, hours: "營業時間請以分店菜單頁公告為準" }),
-  directoryStore({ id: "comebuy-ncu", name: "COMEBUY中央大學店", area: "campus", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區中大路300號松果餐廳前", latitude: 24.9681, longitude: 121.1927, mapUrl: "https://www.google.com/maps/search/?api=1&query=COMEBUY%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8%E5%BA%97%20%E4%B8%AD%E5%A4%A7%E8%B7%AF300%E8%99%9F", sourceUrl: "https://order.nidin.shop/menu/27079", menuSourceUrl: "https://order.nidin.shop/menu/27079", menuVerified: true, description: "中央大學松果餐廳前分店；地址與分店菜單連結取自公開店別點餐頁及地圖搜尋。" }),
-  directoryStore({ id: "louisa-ncu", name: "路易莎咖啡中央大學門市", area: "campus", category: "咖啡／輕食", categoryGroup: "drink", address: "桃園市中壢區中大路300號人文社會科學大樓一樓113室", latitude: 24.968, longitude: 121.1906, mapUrl: "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%20%E4%B8%AD%E5%A4%A7%E8%B7%AF300%E8%99%9F", sourceUrl: "https://order.nidin.shop/menu/30937", menuSourceUrl: "https://order.nidin.shop/menu/30937", menuVerified: true, description: "中央大學人文社會科學大樓門市；地址與分店菜單連結取自公開店別點餐頁及地圖搜尋。" }),
+  directoryStore({ id: "wooden-house-waffle", name: "小木屋鬆餅中央店", area: "campus", category: "鬆餅／飲品", categoryGroup: "drink", address: "桃園市中壢區中大路300號志希館", latitude: 24.9700042, longitude: 121.1933799, mapUrl: "https://maps.app.goo.gl/j54uGi1WNYandeTR7", menuSourceUrl: NIDIN_MENUS["wooden-house-waffle"].source, menuUpdatedAt: NIDIN_MENUS["wooden-house-waffle"].updatedAt, menuVerified: true, items: NIDIN_MENUS["wooden-house-waffle"].items, hours: "營業時間請以分店菜單頁公告為準" }),
+  directoryStore({ id: "comebuy-ncu", name: "COMEBUY中央大學店", area: "campus", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區中大路300號松果餐廳前", latitude: 24.9681, longitude: 121.1927, mapUrl: "https://www.google.com/maps/search/?api=1&query=COMEBUY%20%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8%E5%BA%97%20%E4%B8%AD%E5%A4%A7%E8%B7%AF300%E8%99%9F", sourceUrl: NIDIN_MENUS["comebuy-ncu"].source, menuSourceUrl: NIDIN_MENUS["comebuy-ncu"].source, menuUpdatedAt: NIDIN_MENUS["comebuy-ncu"].updatedAt, menuVerified: true, items: NIDIN_MENUS["comebuy-ncu"].items, description: "中央大學松果餐廳前分店；地址與分店菜單連結取自公開店別點餐頁及地圖搜尋。" }),
+  directoryStore({ id: "louisa-ncu", name: "路易莎咖啡中央大學門市", area: "campus", category: "咖啡／輕食", categoryGroup: "drink", address: "桃園市中壢區中大路300號人文社會科學大樓一樓113室", latitude: 24.968, longitude: 121.1906, mapUrl: "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%20%E4%B8%AD%E5%A4%A7%E8%B7%AF300%E8%99%9F", sourceUrl: NIDIN_MENUS["louisa-ncu"].source, menuSourceUrl: NIDIN_MENUS["louisa-ncu"].source, menuUpdatedAt: NIDIN_MENUS["louisa-ncu"].updatedAt, menuVerified: true, items: NIDIN_MENUS["louisa-ncu"].items, description: "中央大學人文社會科學大樓門市；地址與分店菜單連結取自公開店別點餐頁及地圖搜尋。" }),
 ];
 
 export const createSeedState = () => ({

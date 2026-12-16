@@ -62,6 +62,24 @@ test("店家詳情使用站內菜單選品，不把消費者導去外部菜單",
   assert.match(selected, /清空選餐/);
 });
 
+test("校園內三家分店菜單依類別整理並能加入選餐清單", () => {
+  const state = createSeedState();
+  const cases = [
+    ["comebuy-ncu", "小葉紅茶", "原葉鮮萃茶 TEAPRESSO"],
+    ["wooden-house-waffle", "原味鬆餅", "找甜的鬆餅"],
+    ["louisa-ncu", "咖啡拿鐵-大熱", "經典義式咖啡"],
+  ];
+  for (const [storeId, itemName, category] of cases) {
+    const store = state.stores.find((entry) => entry.id === storeId);
+    assert.ok(store.items.length > 10, `${store.name} has a store menu`);
+    const html = renderApp(state, "store", { guest: true, selectedStoreId: storeId, area: "all", cart: [] });
+    assert.match(html, new RegExp(itemName));
+    assert.match(html, new RegExp(category));
+    assert.match(html, new RegExp(`data-action="add-cart" data-store-id="${storeId}"`));
+    assert.match(html, /分店菜單版本/);
+  }
+});
+
 test("消費者選擇地圖位置後，店家距離與預估跑腿費依距離級距同步重算", () => {
   const state = createSeedState();
   const store = state.stores.find((item) => item.id === "moon-kitchen");
