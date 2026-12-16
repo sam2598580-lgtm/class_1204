@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=all-stores-menu-migration-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=all-stores-menu-migration-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=all-stores-menu-migration-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=experience-login-fallback-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-login-fallback-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-login-fallback-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -67,6 +67,17 @@ export class MockRepository {
   getCurrentUser() { return this.state.users.find((user) => user.uid === this.state.currentUserId) || null; }
   getUser(uidValue) { return this.state.users.find((user) => user.uid === uidValue) || null; }
   getStore(storeId) { return this.state.stores.find((store) => store.id === storeId) || null; }
+  ensureExperienceAccount(uidValue) {
+    const account = createSeedState().users.find((user) => user.uid === uidValue && user.isExperience);
+    if (!account) throw new Error("找不到此體驗帳號");
+    if (!this.getUser(uidValue)) {
+      this.#commit((state) => {
+        state.users ||= [];
+        if (!state.users.some((user) => user.uid === uidValue)) state.users.push(account);
+      });
+    }
+    return this.getUser(uidValue);
+  }
   signIn(uidValue) {
     if (!this.getUser(uidValue)) throw new Error("找不到此示範帳號");
     this.#commit((state) => { state.currentUserId = uidValue; });

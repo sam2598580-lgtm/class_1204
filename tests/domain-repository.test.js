@@ -88,6 +88,14 @@ test("舊版瀏覽器資料缺少體驗帳號時會自動補齊", () => {
   assert.ok(repo.getState().users.some((user) => user.uid === "experience-runner"));
 });
 
+test("體驗登入入口可補建目前工作階段缺少的體驗帳號", () => {
+  const repo = new MockRepository(new MemoryStorage());
+  repo.state.users = repo.state.users.filter((user) => user.uid !== "experience-buyer");
+  repo.ensureExperienceAccount("experience-buyer");
+  repo.signIn("experience-buyer");
+  assert.equal(repo.getCurrentUser().experienceRole, "buyer");
+});
+
 test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入沿用同一筆資料", () => {
   const storage = new MemoryStorage();
   const repo = new MockRepository(storage);
