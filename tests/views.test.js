@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSeedState } from "../src/mock-data.js";
-import { renderApp } from "../src/views.js";
+import { distanceTo, renderApp } from "../src/views.js";
+import { feeForDistance } from "../src/domain.js";
+import { formatNtd } from "../src/mock-data.js";
 import { isGoogleAuthConfigured } from "../src/firebase-config.js";
 
 function asUser(uid) {
@@ -33,6 +35,27 @@ test("訪客可看已查證店家資訊與公開菜單來源，但尚不能下�
   assert.match(menu, /線上代買尚未開放/);
   assert.doesNotMatch(menu, /data-action="add-cart"/);
   assert.doesNotMatch(menu, /data-form="checkout"/);
+});
+
+test("消費者選擇地圖位置後，店家距離與預估跑腿費依距離級距同步重算", () => {
+  const state = createSeedState();
+  const store = state.stores.find((item) => item.id === "moon-kitchen");
+  const campus = { latitude: 24.9684403, longitude: 121.1915503 };
+  const selected = { latitude: 24.959, longitude: 121.205 };
+  const campusFee = feeForDistance(store.feeBands, distanceTo(campus, store));
+  const selectedFee = feeForDistance(store.feeBands, distanceTo(selected, store));
+  assert.notEqual(selectedFee, campusFee);
+
+  const html = renderApp(state, "discover", {
+    guest: true, area: "all", query: "", userLocation: selected, locationPickerOpen: true,
+  });
+  assert.match(html, /在地圖點一下放置圖釘，也可以拖曳圖釘微調/);
+  assert.match(html, /consumer-location-map/);
+  assert.match(html, /© OpenStreetMap 貢獻者/);
+  assert.match(html, /目前選定：24\.95900, 121\.20500/);
+  assert.ok(html.includes(`預估跑腿費 ${formatNtd(selectedFee)}`));
+  assert.match(html, new RegExp(`離你約 ${distanceTo(selected, store).toFixed(1)} km`));
+  assert.ok(!html.includes(`預估跑腿費 ${formatNtd(campusFee)}`));
 });
 
 test("待核驗學生看不到待接訂單明細", () => {

@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=login-google-20261216";
-import { feeForDistance } from "./domain.js?v=login-google-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=login-google-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=location-map-20261216";
+import { feeForDistance } from "./domain.js?v=location-map-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=location-map-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -35,7 +35,7 @@ const getUser = (state, id) => state.users.find((user) => user.uid === id);
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 const areaFilters = [["all", "全部店家"], ["night_market", "宵夜街"], ["back_gate", "後門商圈"], ["campus", "校園內"], ["drinks", "飲料咖啡"]];
 
-function distanceTo(origin, store) {
+export function distanceTo(origin, store) {
   if (!Number.isFinite(Number(store.latitude)) || !Number.isFinite(Number(store.longitude))) return null;
   const rad = (value) => value * Math.PI / 180;
   const lat1 = rad(origin.latitude); const lat2 = rad(Number(store.latitude));
@@ -44,15 +44,22 @@ function distanceTo(origin, store) {
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+const customerOrigin = (ui) => ui.userLocation || CAMPUS_ORIGIN;
+
+function storeFee(store, ui) {
+  const distance = distanceTo(customerOrigin(ui), store);
+  if (distance === null) return null;
+  try { return feeForDistance(store.feeBands, distance); } catch { return null; }
+}
+
 function storeDistanceLabel(store, ui) {
-  const origin = ui.userLocation || CAMPUS_ORIGIN;
-  const distance = distanceTo(origin, store);
+  const distance = distanceTo(customerOrigin(ui), store);
   if (distance === null) return "距離待補";
   return `${ui.userLocation ? "離你" : "距中央大學"}約 ${distance.toFixed(1)} km · 直線距離`;
 }
 
 function sortByDistance(stores, ui) {
-  const origin = ui.userLocation || CAMPUS_ORIGIN;
+  const origin = customerOrigin(ui);
   return [...stores].sort((a, b) => (distanceTo(origin, a) ?? Infinity) - (distanceTo(origin, b) ?? Infinity));
 }
 
@@ -67,8 +74,20 @@ function visibleStores(stores, ui) {
   return sortByDistance(stores.filter((store) => store.active && matchesArea(store, ui.area) && (!query || `${store.name} ${store.category} ${store.address} ${store.hours} ${store.items.map((item) => item.name).join(" ")}`.toLowerCase().includes(query))), ui);
 }
 
-function storeToolbar(ui) {
-  return `<div class="store-toolbar"><div class="filter-pills">${areaFilters.map(([key, label]) => `<button class="filter-pill ${ui.area === key ? "selected" : ""}" data-action="area-filter" data-area="${key}" aria-pressed="${ui.area === key}">${label}</button>`).join("")}</div><form class="search-box" data-form="store-search">${icon("search", 17)}<input name="query" value="${esc(ui.query || "")}" placeholder="搜尋店名、地址或餐點" aria-label="搜尋店名、地址或餐點" /><button aria-label="搜尋">${icon("arrow", 16)}</button></form><button class="btn btn-secondary btn-small location-button" data-action="locate-stores">${icon("pin", 15)} ${ui.userLocation ? "更新我的位置" : "用我的位置算距離"}</button><span class="location-help" role="status">${ui.userLocation ? "位置只在此裝置暫用" : "不分享位置時，以中央大學計算"}</span></div>`;
+function locationEstimate(stores, ui) {
+  const nearest = sortByDistance(stores.filter((store) => store.active), ui).slice(0, 3);
+  if (!nearest.length) return "選擇位置後，這裡會列出最近店家與預估跑腿費。";
+  return nearest.map((store) => {
+    const distance = distanceTo(customerOrigin(ui), store);
+    const fee = storeFee(store, ui);
+    return `<span><strong>${esc(store.name)}</strong> · ${distance === null ? "距離待補" : `${distance.toFixed(2)} km`} · ${fee === null ? "費率未設定" : `預估跑腿費 ${formatNtd(fee)}`}</span>`;
+  }).join("");
+}
+
+function storeToolbar(ui, stores = []) {
+  const mapPanel = ui.locationPickerOpen ? `<section class="location-picker card-panel" aria-labelledby="location-picker-title"><div class="location-picker-heading"><div><p class="eyebrow">DELIVERY LOCATION</p><h2 id="location-picker-title">選擇你的所在位置</h2><p>在地圖點一下放置圖釘，也可以拖曳圖釘微調；距離和預估跑腿費會立即更新。</p></div><div class="location-picker-actions"><button class="btn btn-secondary btn-small" data-action="locate-stores">${icon("pin", 14)} 使用目前定位</button><button class="btn btn-secondary btn-small" data-action="reset-user-location">以中央大學為基準</button></div></div><div id="consumer-location-map" class="consumer-location-map" role="application" aria-label="中央大學附近地圖，點擊設定消費者位置"></div><div class="location-map-legend"><span><i class="legend-customer"></i>你的取餐位置</span><span><i class="legend-store"></i>店家</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap 貢獻者</a></div><div class="location-estimate" role="status">${locationEstimate(stores, ui)}</div><p class="location-privacy-note">位置只暫存在目前頁面，不會儲存或傳送。距離為直線估算，實際路程與費用以店家費率設定為準。</p><div class="location-map-error" id="location-map-error" role="status" hidden>地圖暫時載入失敗；請稍後再試，或使用瀏覽器定位。</div></section>` : "";
+  const locationLabel = ui.userLocation ? `目前選定：${Number(ui.userLocation.latitude).toFixed(5)}, ${Number(ui.userLocation.longitude).toFixed(5)} · 僅暫存在此頁面` : "尚未選擇位置，以中央大學為基準估算";
+  return `<div class="store-toolbar"><div class="filter-pills">${areaFilters.map(([key, label]) => `<button class="filter-pill ${ui.area === key ? "selected" : ""}" data-action="area-filter" data-area="${key}" aria-pressed="${ui.area === key}">${label}</button>`).join("")}</div><form class="search-box" data-form="store-search">${icon("search", 17)}<input name="query" value="${esc(ui.query || "")}" placeholder="搜尋店名、地址或餐點" aria-label="搜尋店名、地址或餐點" /><button aria-label="搜尋">${icon("arrow", 16)}</button></form><button class="btn btn-secondary btn-small location-button" data-action="toggle-location-map" aria-expanded="${Boolean(ui.locationPickerOpen)}">${icon("pin", 15)} ${ui.locationPickerOpen ? "收合位置地圖" : "在地圖選擇位置"}</button><button class="btn btn-secondary btn-small location-button" data-action="locate-stores">${icon("pin", 15)} 使用目前定位</button><span class="location-help" role="status">${esc(locationLabel)}</span></div>${mapPanel}`;
 }
 
 function pageHeading(eyebrow, title, text, trailing = "") {
@@ -117,7 +136,7 @@ function dashboardView(state, user, ui) {
     <section class="hero-card"><div class="hero-copy"><span class="hero-tag">中央大學 · 校園與周邊店家指南</span><h2>附近有什麼好吃？</h2><p>餐飲、咖啡與飲料店一次找，公開菜單、店址與距離都整理在這裡。</p><button class="btn btn-light" data-action="scroll-stores">瀏覽店家 ${icon("arrow", 17)}</button></div><div class="hero-visual" aria-hidden="true"><div class="hero-sun"></div><div class="hero-plate"><span></span><i></i><b></b></div><div class="hero-spark spark-one">✦</div><div class="hero-spark spark-two">✦</div><div class="hero-leaf">✽</div></div><div class="hero-bottom-note">地址與菜單資料附公開來源　·　品項及營業時間以店家公告為準</div></section>
     <div class="stat-grid"><div class="stat-card"><span class="stat-icon peach">${icon("store", 18)}</span><div><small>已整理店家</small><strong>${activeStores.length}<em> 間</em></strong></div></div><div class="stat-card"><span class="stat-icon mint">${icon("pin", 18)}</span><div><small>整理範圍</small><strong class="stat-text">宵夜街・後門・校園內</strong></div></div><div class="stat-card"><span class="stat-icon lavender">${icon("bag", 18)}</span><div><small>本站線上代買</small><strong>${available ? "已開放" : "尚未開放"}</strong></div></div></div>
     <section class="section-block" id="store-section"><div class="section-heading"><div><p class="eyebrow">NEAR CAMPUS</p><h2>附近店家・共 ${activeStores.length} 間</h2><p>可直接看已公開菜單；其他店提供菜單搜尋入口。距離為直線估算，路線請開地圖查看。</p></div><button class="text-button" data-action="navigate" data-page="stores">完整名錄 ${icon("arrow", 16)}</button></div>
-      ${storeToolbar(ui)}
+      ${storeToolbar(ui, activeStores)}
       <div class="store-grid">${storeCards(visibleStores(activeStores, ui), ui)}</div>
     </section>
     <section class="pickup-strip"><span class="pickup-icon">${icon("alert", 18)}</span><div><strong>店家資訊與菜單可能變動</strong><p>網站列出的公開資料僅供參考，請以店家當日公告為準。</p></div></section>`;
@@ -126,7 +145,9 @@ function dashboardView(state, user, ui) {
 function storeCards(stores, ui) {
   if (!stores.length) return `<div class="empty-state compact-empty"><span>⌕</span><strong>找不到符合條件的店家</strong><p>試試其他關鍵字或商圈。</p></div>`;
   return stores.map((store, index) => {
-    return `<article class="store-card" data-action="open-store" data-store-id="${esc(store.id)}" role="button" tabindex="0" aria-label="查看${esc(store.name)}，${esc(storeAreaLabel(store.area))}，${storeDistanceLabel(store, ui)}"><div class="store-cover cover-${index % 4}"><span class="store-emoji">${storeEmoji(store)}</span><span class="cover-label">${esc(store.category)}</span><span class="cover-orbit orbit-a"></span><span class="cover-orbit orbit-b"></span><span class="reference-overlay">公開資料</span></div><div class="store-card-body"><div class="store-card-meta"><span>${esc(storeAreaLabel(store.area))}</span><span class="meta-dot"></span><span>${store.categoryGroup === "drink" ? "飲料咖啡" : "餐飲"}</span></div><div class="store-title-line"><h3>${esc(store.name)}</h3><span class="closed-label">${store.menuSourceUrl ? "有線上菜單" : "有菜單查詢"}</span></div><p class="store-description">${esc(store.description)}</p><div class="store-card-business"><span>${icon("pin", 13)} ${esc(store.address || "地址待補")}</span><span class="store-distance">${icon("pin", 13)} ${esc(storeDistanceLabel(store, ui))}</span><span>${icon("clock", 13)} ${esc(store.hours || "營業時間請洽店家")}</span></div><div class="store-card-bottom"><span>${esc(store.category)}</span><span>查看菜單與店家資訊 →</span></div></div></article>`;
+    const fee = storeFee(store, ui);
+    const feeLabel = fee === null ? "跑腿費待確認" : `預估跑腿費 ${formatNtd(fee)}`;
+    return `<article class="store-card" data-action="open-store" data-store-id="${esc(store.id)}" role="button" tabindex="0" aria-label="查看${esc(store.name)}，${esc(storeAreaLabel(store.area))}，${storeDistanceLabel(store, ui)}，${feeLabel}"><div class="store-cover cover-${index % 4}"><span class="store-emoji">${storeEmoji(store)}</span><span class="cover-label">${esc(store.category)}</span><span class="cover-orbit orbit-a"></span><span class="cover-orbit orbit-b"></span><span class="reference-overlay">公開資料</span></div><div class="store-card-body"><div class="store-card-meta"><span>${esc(storeAreaLabel(store.area))}</span><span class="meta-dot"></span><span>${store.categoryGroup === "drink" ? "飲料咖啡" : "餐飲"}</span></div><div class="store-title-line"><h3>${esc(store.name)}</h3><span class="closed-label">${store.menuSourceUrl ? "有線上菜單" : "有菜單查詢"}</span></div><p class="store-description">${esc(store.description)}</p><div class="store-card-business"><span>${icon("pin", 13)} ${esc(store.address || "地址待補")}</span><span class="store-distance">${icon("pin", 13)} ${esc(storeDistanceLabel(store, ui))}</span><span class="store-fee">${icon("bag", 13)} ${esc(feeLabel)}</span><span>${icon("clock", 13)} ${esc(store.hours || "營業時間請洽店家")}</span></div><div class="store-card-bottom"><span>${esc(store.category)}</span><span>查看菜單與店家資訊 →</span></div></div></article>`;
   }).join("");
 }
 
@@ -137,7 +158,8 @@ function storeLinks(store) {
 }
 
 function storeInfoPanel(store, ui) {
-  return `<div class="store-info-panel"><div><strong>${icon("pin", 16)} 地址</strong><span>${esc(store.address || "請洽店家")}</span></div><div><strong>${icon("pin", 16)} 距離</strong><span>${esc(storeDistanceLabel(store, ui))}</span></div><div><strong>${icon("clock", 16)} 公開營業時間</strong><span>${esc(store.hours || "請洽店家")}</span></div><p>${esc(store.priceNote || "店家資訊可能變動，請以店家公告為準。")}</p>${storeLinks(store)}</div>`;
+  const fee = storeFee(store, ui);
+  return `<div class="store-info-panel"><div><strong>${icon("pin", 16)} 地址</strong><span>${esc(store.address || "請洽店家")}</span></div><div><strong>${icon("pin", 16)} 距離</strong><span>${esc(storeDistanceLabel(store, ui))}</span></div><div><strong>${icon("bag", 16)} 跑腿費估算</strong><span>${fee === null ? "目前無法估算，請洽服務人員" : `依此位置估算 ${formatNtd(fee)}；選擇地圖位置後會同步更新`}</span></div><button class="text-button location-edit-link" data-action="edit-user-location">在地圖修改我的位置 ${icon("arrow", 15)}</button><div><strong>${icon("clock", 16)} 公開營業時間</strong><span>${esc(store.hours || "請洽店家")}</span></div><p>${esc(store.priceNote || "店家資訊可能變動，請以店家公告為準。")}</p>${storeLinks(store)}</div>`;
 }
 
 function storeView(state, ui) {
@@ -288,7 +310,7 @@ function adminOperations(state, ui) {
 
 function storesPage(state, ui) {
   const stores = visibleStores(state.stores, ui);
-  return `${pageHeading("CAMPUS STORES", "中央大學周邊店家", `目前整理 ${state.stores.filter((store) => store.active).length} 間餐飲、飲料與咖啡店；可查看地址、公開菜單與距離。`)}${storeToolbar(ui)}<div class="store-grid">${storeCards(stores, ui)}</div>`;
+  return `${pageHeading("CAMPUS STORES", "中央大學周邊店家", `目前整理 ${state.stores.filter((store) => store.active).length} 間餐飲、飲料與咖啡店；可查看地址、公開菜單與距離。`)}${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div>`;
 }
 
 function modalView(modal) {
@@ -317,5 +339,5 @@ function guestBrowseView(state, page, ui) {
     if (store?.active) return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button></div><div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">店家資訊參考</span><small>線上代買尚未開放</small></div></div>${storeInfoPanel(store, ui)}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">PUBLIC MENU REFERENCE</p><h2>店家公開菜單</h2><p>${esc(store.priceNote || "店內售價與供應情形請以店家公告為準。")}</p></div></div>${store.items.length ? `<div class="menu-list">${store.items.map((item) => `<article class="menu-item unavailable"><div class="menu-item-art">${storeEmoji(store)}</div><div class="menu-item-copy"><h3>${esc(item.name)}</h3><p>${esc(item.description)}</p><strong>${item.priceNtd == null ? "價格請洽店家" : formatNtd(item.priceNtd)}</strong></div><div class="menu-item-action"><span class="sold-out">參考資訊</span></div></article>`).join("")}</div><div class="menu-external-action">${storeLinks(store)}</div>` : `<div class="empty-state compact-empty"><strong>${store.menuSourceUrl ? "開啟分店菜單挑選餐點" : "此店尚未提供可核對的電子菜單"}</strong><p>可在店家菜單或公開搜尋結果中挑選餐點；本站不會代送訂單。</p>${storeLinks(store)}</div>`}</section></div></main>`;
   }
   const stores = visibleStores(state.stores, ui);
-  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與菜單入口。本站目前尚未開放線上代買。</p></section><section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>店家、地圖與菜單來源均附在詳細頁面。</p></div></div>${storeToolbar(ui)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
+  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與菜單入口。本站目前尚未開放線上代買。</p></section><section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>店家、地圖與菜單來源均附在詳細頁面。</p></div></div>${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
 }

@@ -1,4 +1,4 @@
-import { firebaseConfig, isGoogleAuthConfigured } from "./firebase-config.js?v=login-google-20261216";
+import { firebaseConfig, isGoogleAuthConfigured } from "./firebase-config.js?v=location-map-20261216";
 
 const firebaseSdk = "https://www.gstatic.com/firebasejs/11.0.2/";
 let authPromise;

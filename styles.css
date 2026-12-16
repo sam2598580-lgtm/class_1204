@@ -625,6 +625,41 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
   .store-title-line h3 { font-size: 10px; }.store-card-bottom { flex-direction: column; gap: 3px; }.demo-banner { font-size: 7px; }.demo-banner button { font-size: 7px; }.account-indicator { max-width: 104px; }.account-indicator > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.hero-copy { width: 76%; }.hero-visual { right: -20%; opacity: .72; }
 }
 
+.location-picker { margin: 0 0 18px; padding: 19px; border: 1px solid #e4ebe5; border-radius: 15px; background: linear-gradient(145deg, #fff 0%, #f7faf7 100%); box-shadow: 0 12px 28px rgba(36, 61, 54, .06); animation: location-picker-in .24s ease-out both; }
+.location-picker-heading { margin-bottom: 13px; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.location-picker-heading h2 { margin: 0; color: #29424b; font-size: 18px; letter-spacing: -.04em; }
+.location-picker-heading p:not(.eyebrow) { margin: 6px 0 0; color: #788882; font-size: 10px; line-height: 1.7; }
+.location-picker-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.consumer-location-map { width: 100%; height: clamp(270px, 38vw, 410px); overflow: hidden; border: 1px solid #dce5df; border-radius: 12px; background: #edf2ed; z-index: 0; }
+.location-map-legend { min-height: 34px; padding: 7px 2px 2px; display: flex; align-items: center; flex-wrap: wrap; gap: 15px; color: #76857f; font-size: 9px; }
+.location-map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.location-map-legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.legend-customer { background: #df8057; box-shadow: 0 0 0 3px #fae5dc; }
+.legend-store { background: #1e8278; box-shadow: 0 0 0 3px #dcefe7; }
+.location-map-legend a { margin-left: auto; color: #287469; }
+.location-estimate { display: flex; flex-wrap: wrap; gap: 7px 15px; padding: 10px 12px; border-radius: 9px; color: #5f716b; background: #edf6f0; font-size: 9px; }
+.location-estimate span { line-height: 1.6; }
+.location-estimate strong { color: #34564f; }
+.location-privacy-note { margin: 8px 1px 0; color: #97a19b; font-size: 8px; line-height: 1.65; }
+.location-map-error { margin-top: 9px; padding: 9px 11px; border-radius: 8px; color: #995d48; background: #fff0e6; font-size: 10px; }
+.consumer-map-icon { border: 0; background: transparent; }
+.consumer-map-pin { position: relative; width: 28px; height: 28px; border: 3px solid #fff; border-radius: 50% 50% 50% 4px; display: block; background: #df8057; box-shadow: 0 4px 12px rgba(78, 55, 44, .3); transform: rotate(-45deg); }
+.consumer-map-pin:after { position: absolute; inset: 6px; border-radius: 50%; background: #fff; content: ""; }
+.map-store-popup { min-width: 130px; display: grid; gap: 4px; color: #6c7c77; font: 11px/1.5 "Noto Sans TC", sans-serif; }
+.map-store-popup strong { color: #29424b; font-size: 12px; }
+.store-fee { color: #a95f3f; font-weight: 700; }
+.location-edit-link { justify-self: start; }
+@keyframes location-picker-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 760px) {
+  .location-picker { padding: 13px; }
+  .location-picker-heading { flex-direction: column; gap: 10px; }
+  .location-picker-actions { justify-content: flex-start; }
+  .consumer-location-map { height: 320px; }
+  .location-map-legend { gap: 10px; }
+  .location-map-legend a { width: 100%; margin-left: 0; }
+}
+
 .auth-setup-note { margin: 10px 0 2px; padding: 10px 12px; border: 1px solid #ead9b4; border-radius: 9px; color: #786331; background: #fcf8ed; font-size: 11px; line-height: 1.65; }
 
 /* Desktop layout: use the available width without letting fixed navigation crowd the work area. */

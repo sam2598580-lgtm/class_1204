@@ -1,9 +1,14 @@
-import { MockRepository } from "./repository.js?v=login-google-20261216";
-import { formatNtd } from "./mock-data.js?v=login-google-20261216";
-import { renderApp } from "./views.js?v=login-google-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=login-google-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=login-google-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=login-google-20261216";
+import { MockRepository } from "./repository.js?v=location-map-20261216";
+import { formatNtd } from "./mock-data.js?v=location-map-20261216";
+import { renderApp } from "./views.js?v=location-map-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=location-map-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=location-map-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=location-map-20261216";
+import { feeForDistance } from "./domain.js?v=location-map-20261216";
+
+const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
+let activeLocationMap = null;
+let leafletLoadPromise = null;
 
 const repo = new MockRepository();
 const root = document.querySelector("#app");
@@ -20,11 +25,100 @@ let firebaseGoogleUser = null;
 function state() { return repo.getState(); }
 function currentUser() { return repo.getCurrentUser(); }
 function render() {
+  activeLocationMap?.remove();
+  activeLocationMap = null;
   root.innerHTML = renderApp(state(), ui.page, ui);
+  if (ui.locationPickerOpen) requestAnimationFrame(initializeLocationMap);
   const user = currentUser();
   if (ui.page === "admin" && ui.adminTab === "verification" && user?.authProvider === "google" && isStudentVerificationAdmin(user.email)) {
     refreshCloudVerifications(user);
   }
+}
+
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  if (leafletLoadPromise) return leafletLoadPromise;
+  leafletLoadPromise = new Promise((resolve, reject) => {
+    if (!document.querySelector("link[data-leaflet-css]")) {
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      link.dataset.leafletCss = "true";
+      document.head.append(link);
+    }
+    const script = document.createElement("script");
+    script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.async = true;
+    script.onload = () => window.L ? resolve(window.L) : reject(new Error("地圖套件未載入"));
+    script.onerror = () => reject(new Error("地圖套件載入失敗"));
+    document.head.append(script);
+  });
+  return leafletLoadPromise;
+}
+
+function mapDistanceKm(origin, destination) {
+  const radians = (value) => value * Math.PI / 180;
+  const dLat = radians(destination.latitude - origin.latitude);
+  const dLon = radians(destination.longitude - origin.longitude);
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(radians(origin.latitude)) * Math.cos(radians(destination.latitude)) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function initializeLocationMap() {
+  const element = document.getElementById("consumer-location-map");
+  if (!element) return;
+  loadLeaflet().then((L) => {
+    if (!element.isConnected) return;
+    const stores = state().stores.filter((store) => store.active && Number.isFinite(Number(store.latitude)) && Number.isFinite(Number(store.longitude)));
+    const origin = ui.userLocation || CAMPUS_ORIGIN;
+    const map = L.map(element, { scrollWheelZoom: false }).setView([origin.latitude, origin.longitude], 15);
+    activeLocationMap = map;
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>',
+    }).addTo(map);
+
+    const nearest = stores.slice().sort((a, b) => mapDistanceKm(origin, a) - mapDistanceKm(origin, b))[0];
+    if (nearest) L.polyline([[origin.latitude, origin.longitude], [nearest.latitude, nearest.longitude]], {
+      color: "#df8057", weight: 3, opacity: 0.82, dashArray: "7 7",
+    }).addTo(map);
+
+    for (const store of stores) {
+      const distance = mapDistanceKm(origin, store);
+      let fee = null;
+      try { fee = feeForDistance(store.feeBands, distance); } catch { /* 店家尚未設定此距離費率 */ }
+      const marker = L.circleMarker([store.latitude, store.longitude], {
+        radius: 7, color: "#fff", weight: 2, fillColor: "#1e8278", fillOpacity: 0.92,
+      }).addTo(map);
+      const popup = document.createElement("div");
+      popup.className = "map-store-popup";
+      const name = document.createElement("strong"); name.textContent = store.name;
+      const distanceLine = document.createElement("span"); distanceLine.textContent = `${distance.toFixed(2)} km 直線距離`;
+      const feeLine = document.createElement("span"); feeLine.textContent = fee === null ? "跑腿費待確認" : `預估跑腿費 ${formatNtd(fee)}`;
+      popup.append(name, distanceLine, feeLine);
+      marker.bindPopup(popup);
+    }
+
+    const customerMarker = L.marker([origin.latitude, origin.longitude], {
+      draggable: true,
+      icon: L.divIcon({ className: "consumer-map-icon", html: '<span class="consumer-map-pin" aria-hidden="true"></span>', iconSize: [30, 38], iconAnchor: [15, 35] }),
+      title: "拖曳圖釘選擇你的所在位置",
+    }).addTo(map);
+    customerMarker.bindTooltip("你的所在位置 · 拖曳或點地圖調整", { direction: "top", offset: [0, -27] });
+    const selectLocation = (point) => {
+      ui.userLocation = { latitude: point.lat, longitude: point.lng };
+      ui.locationPickerOpen = true;
+      render();
+    };
+    map.on("click", (event) => selectLocation(event.latlng));
+    customerMarker.on("dragend", (event) => selectLocation(event.target.getLatLng()));
+    window.setTimeout(() => { if (element.isConnected) map.invalidateSize(); }, 80);
+  }).catch(() => {
+    if (!element.isConnected) return;
+    const error = document.getElementById("location-map-error");
+    if (error) error.hidden = false;
+  });
 }
 
 function refreshCloudVerifications(user) {
@@ -143,6 +237,12 @@ function handleAction(target) {
     switch (action) {
       case "navigate": navigate(target.dataset.page); break;
       case "scroll-stores": document.querySelector("#store-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+      case "toggle-location-map": ui.locationPickerOpen = !ui.locationPickerOpen; render(); break;
+      case "reset-user-location": ui.userLocation = null; ui.locationPickerOpen = true; render(); toast("已改以中央大學為基準估算距離與跑腿費。", "info"); break;
+      case "edit-user-location":
+        ui.page = "discover"; ui.locationPickerOpen = true; render();
+        requestAnimationFrame(() => document.querySelector(".location-picker")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        break;
       case "locate-stores": {
         if (!navigator.geolocation) { toast("這個瀏覽器不支援位置定位。", "error"); break; }
         target.disabled = true;
@@ -150,11 +250,11 @@ function handleAction(target) {
         navigator.geolocation.getCurrentPosition(({ coords }) => {
           ui.userLocation = { latitude: coords.latitude, longitude: coords.longitude };
           render();
-          toast("已依目前位置更新店家距離；位置只暫存在此頁面。", "info");
+          toast("已依目前位置更新距離與預估跑腿費；位置只暫存在此頁面。", "info");
         }, (error) => {
           render();
           const message = error.code === error.PERMISSION_DENIED
-            ? "未取得位置授權；目前仍以中央大學為基準顯示距離。"
+            ? "未取得位置授權；可在地圖上直接點選位置。"
             : "暫時無法取得位置；請稍後重試或檢查瀏覽器定位設定。";
           toast(message, "error");
         }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 12000 });
