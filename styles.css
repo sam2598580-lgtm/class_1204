@@ -618,3 +618,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
 @media (max-width: 375px) {
   .login-screen { min-width: 0; }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .login-screen { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .login-story { padding-inline: clamp(24px, 4vw, 44px); }
+  .login-story-copy { margin-top: clamp(54px, 9vh, 88px); }
+  .login-story-copy h1 { font-size: clamp(29px, 3.45vw, 38px); line-height: 1.27; }
+  .login-story-copy p { font-size: clamp(11px, 1.25vw, 13px); }
+  .login-stats { gap: clamp(12px, 2.3vw, 24px); margin-top: 28px; }
+  .login-stats strong { font-size: 19px; }
+  .campus-art { width: 120%; height: 205px; opacity: .7; transform: scale(.82); transform-origin: bottom left; }
+}
