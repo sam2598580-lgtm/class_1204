@@ -17,6 +17,19 @@ export class MockRepository {
       const saved = this.storage?.getItem(STORAGE_KEY);
       if (!saved) return createSeedState();
       const state = JSON.parse(saved);
+      const catalog = createSeedState().stores;
+      state.stores ||= [];
+      for (const store of catalog) {
+        const existing = state.stores.find((entry) => entry.id === store.id);
+        if (!existing) {
+          state.stores.push(store);
+          continue;
+        }
+        for (const key of ["latitude", "longitude", "categoryGroup", "menuSearchUrl"]) {
+          if (store[key] !== undefined) existing[key] = store[key];
+        }
+        if (!existing.menuSourceUrl && store.menuSourceUrl) existing.menuSourceUrl = store.menuSourceUrl;
+      }
       // A Google identity must be restored from Firebase Auth, never trusted from app storage.
       if (state.users?.find((user) => user.uid === state.currentUserId)?.authProvider === "google") state.currentUserId = null;
       return state;

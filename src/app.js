@@ -143,6 +143,23 @@ function handleAction(target) {
     switch (action) {
       case "navigate": navigate(target.dataset.page); break;
       case "scroll-stores": document.querySelector("#store-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
+      case "locate-stores": {
+        if (!navigator.geolocation) { toast("這個瀏覽器不支援位置定位。", "error"); break; }
+        target.disabled = true;
+        target.textContent = "正在取得位置…";
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+          ui.userLocation = { latitude: coords.latitude, longitude: coords.longitude };
+          render();
+          toast("已依目前位置更新店家距離；位置只暫存在此頁面。", "info");
+        }, (error) => {
+          render();
+          const message = error.code === error.PERMISSION_DENIED
+            ? "未取得位置授權；目前仍以中央大學為基準顯示距離。"
+            : "暫時無法取得位置；請稍後重試或檢查瀏覽器定位設定。";
+          toast(message, "error");
+        }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 12000 });
+        break;
+      }
       case "login-google":
         signInWithGoogle().then((googleUser) => {
           const appUser = applyGoogleAuthUser(googleUser);
