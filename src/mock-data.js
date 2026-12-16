@@ -13,19 +13,19 @@ const storeDefaults = {
   distanceKm: 0,
   feeBands: [{ maxKm: 0.5, feeNtd: 20 }, { maxKm: 1, feeNtd: 30 }, { maxKm: 1.5, feeNtd: 40 }, { maxKm: 99, feeNtd: 50 }],
   items: [],
-  priceNote: "目前未能核對完整電子菜單；可開啟店家菜單或搜尋近期餐點資訊，實際品項與價格請以店家公告為準。",
+  priceNote: "目前尚未核對完整電子菜單，因此暫不列未確認的品項與價格；請以店家公告為準。",
 };
 
-const directoryStore = ({ id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours = "營業時間請以店家當日公告為準", menuSourceUrl, sourceUrl: sourceOverride, menuSearchName = name, menuVerified = false, description }) => ({
+const directoryStore = ({ id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours = "營業時間請以店家當日公告為準", menuSourceUrl, sourceUrl: sourceOverride, menuSearchName = name, menuVerified = false, items = [], description }) => ({
   ...storeDefaults,
   feeBands: storeDefaults.feeBands.map((band) => ({ ...band })),
-  items: [],
+  items: items.map((item) => ({ ...item })),
   id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours,
   sourceUrl: sourceOverride || directorySource[area === "back_gate" ? "back_gate" : area === "campus" || categoryGroup === "drink" ? "drinks" : "night_market"],
   menuSourceUrl,
   menuSearchUrl: `https://www.google.com/search?q=${encodeURIComponent(`${menuSearchName} 中央大學 菜單`)}`,
   priceNote: menuVerified
-    ? "連結為分店公開菜單參考；實際供應、客製選項與價格以店家點餐頁或現場公告為準。"
+    ? "已找到分店公開菜單來源；實際供應、客製選項與店內價格以店家公告為準。"
     : storeDefaults.priceNote,
   description: description || `${area === "night_market" ? "中央大學宵夜街" : area === "back_gate" ? "中央大學後門商圈" : "中央大學校園"}店家；店名、地址及地圖連結取自公開目錄。`,
 });
@@ -33,7 +33,13 @@ const directoryStore = ({ id, name, area, category, categoryGroup, address, lati
 const createNearbyStores = () => [
   directoryStore({ id: "curry-teacher", name: "咖哩老師中央店", area: "night_market", category: "咖哩飯", address: "桃園市中壢區五興路331巷36號", latitude: 24.9646355, longitude: 121.193111, mapUrl: "https://maps.app.goo.gl/UUBwxiSsxYGyoLap8", hours: "11:30–14:00、16:00–19:30", menuSourceUrl: "https://www.ubereats.com/tw/store/%E5%92%96%E5%93%A9%E8%80%81%E5%B8%AB-%E4%B8%AD%E5%A4%AE%E5%BA%97/kEH6Oj1BU4yyXazj2OxseQ", menuVerified: true, description: "中央大學宵夜街咖哩店；時段取自公開目錄。" }),
   directoryStore({ id: "manny-kitchen", name: "曼尼食坊", area: "night_market", category: "便當／飯食", address: "桃園市中壢區五興路331巷32號", latitude: 24.9647147, longitude: 121.1931736, mapUrl: "https://maps.app.goo.gl/utJtkLGX2VsSokur5", hours: "11:30–14:00、17:00–20:00" }),
-  directoryStore({ id: "manshiki", name: "滿食記燒肉丼飯", area: "night_market", category: "燒肉丼飯", address: "桃園市中壢區五興路附近（門牌請以地圖店家標記為準）", latitude: 24.9647147, longitude: 121.1931736, mapUrl: "https://maps.app.goo.gl/N9g2MEjZF3NbJG9y5", hours: "12:00–14:00、17:00–20:00" }),
+  directoryStore({ id: "manshiki", name: "滿食記燒肉丼飯", area: "night_market", category: "燒肉丼飯", address: "桃園市中壢區五興路附近（門牌請以地圖店家標記為準）", latitude: 24.9647147, longitude: 121.1931736, mapUrl: "https://maps.app.goo.gl/N9g2MEjZF3NbJG9y5", hours: "12:00–14:00、17:00–20:00", menuSourceUrl: "https://www.ubereats.com/tw/store/%E6%BB%BF%E9%A3%9F%E8%A8%98%E7%87%92%E8%82%89%E4%B8%BC%E9%A3%AF/ptr5VX_vRL2h1AsLIkg9qg", menuVerified: true, items: [
+    { id: "manshiki-01", name: "炙燒牛丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 150, available: true, tag: "平台參考價" },
+    { id: "manshiki-02", name: "四種起司牛丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 150, available: true, tag: "平台參考價" },
+    { id: "manshiki-03", name: "青蔥溫玉牛丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 150, available: true, tag: "平台參考價" },
+    { id: "manshiki-04", name: "炙燒鯖魚飯", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 135, available: true, tag: "平台參考價" },
+    { id: "manshiki-05", name: "韓式泡菜牛丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 150, available: true, tag: "平台參考價" },
+  ] }),
   directoryStore({ id: "one-pot", name: "一品鍋", area: "night_market", category: "鍋物", address: "桃園市中壢區五興路416號", latitude: 24.9654664, longitude: 121.1937286, mapUrl: "https://maps.app.goo.gl/kAh3NXu25Ds5NgPN8", hours: "12:00–14:00、17:00–22:00" }),
   directoryStore({ id: "cantonese-rice-roll", name: "廣東腸粉", area: "night_market", category: "腸粉／小吃", address: "桃園市中壢區五興路390號", latitude: 24.965003, longitude: 121.1936768, mapUrl: "https://maps.app.goo.gl/WeNCdnaEuJ1vNxMJ7", hours: "週一至週五 11:30–13:30、17:00–20:00；週六公休；週日 17:00–20:00" }),
   directoryStore({ id: "tianjia-beef", name: "田家牛肉麵", area: "night_market", category: "牛肉麵", address: "桃園市中壢區五興路408號", latitude: 24.9653165, longitude: 121.1937207, mapUrl: "https://maps.app.goo.gl/r8MteDR8sGfGbNGk6", hours: "週一至週五 11:00–14:00、17:00–20:00" }),
@@ -42,13 +48,20 @@ const createNearbyStores = () => [
   directoryStore({ id: "bi-daye", name: "比大爺健康蔬果滷味中央店", area: "night_market", category: "蔬果滷味", address: "桃園市中壢區五興路329號", latitude: 24.9647129, longitude: 121.1936176, mapUrl: "https://maps.app.goo.gl/NjG2g9Ge4aoutz7fA" }),
   directoryStore({ id: "sha-shifu", name: "傻師傅湯包", area: "night_market", category: "湯包", address: "桃園市中壢區五興路331巷28號", latitude: 24.9644891, longitude: 121.1932749, mapUrl: "https://maps.app.goo.gl/85r499Thcw4ptqry5" }),
   directoryStore({ id: "lost-italian", name: "迷路義麵屋", area: "back_gate", category: "義大利麵", address: "桃園市平鎮區中央路151號", latitude: 24.9646433, longitude: 121.190609, mapUrl: "https://maps.app.goo.gl/zTXxGFtqWXsJojNMA", hours: "11:30–14:00" }),
-  directoryStore({ id: "amiling", name: "阿米玲食堂", area: "back_gate", category: "日式豬排／定食", address: "桃園市中壢區中央路212號", latitude: 24.9644555, longitude: 121.1908401, mapUrl: "https://maps.app.goo.gl/1r2xg2x9pvkW7xCq9", hours: "11:30–13:30" }),
+  directoryStore({ id: "amiling", name: "阿米玲食堂", area: "back_gate", category: "日式豬排／定食", address: "桃園市中壢區中央路212號", latitude: 24.9644555, longitude: 121.1908401, mapUrl: "https://maps.app.goo.gl/1r2xg2x9pvkW7xCq9", hours: "11:30–13:30", menuSourceUrl: "https://www.ubereats.com/tw/store/%E9%98%BF%E7%B1%B3%E7%8E%B2%E9%A3%9F%E5%A0%82/bwH9bAucTR2DeXYiegX9Gw", menuVerified: true, items: [
+    { id: "amiling-01", name: "人生勝利煮", description: "附白飯、高麗菜絲、大碗湯品及三種小菜；公開外送菜單參考。", priceNtd: 280, available: true, tag: "平台參考價" },
+  ] }),
   directoryStore({ id: "mido", name: "米豆簡餐", area: "back_gate", category: "簡餐／涼麵", address: "桃園市平鎮區中央路161號", latitude: 24.9648997, longitude: 121.1905978, mapUrl: "https://maps.app.goo.gl/3aokpAKP4bjkgUZP8" }),
   directoryStore({ id: "shipang", name: "食胖炭烤三明治", area: "back_gate", category: "炭烤三明治", address: "桃園市中壢區中央路208號", latitude: 24.9644555, longitude: 121.1908401, mapUrl: "https://maps.app.goo.gl/rZc4PfurZsj9Xj9J9" }),
   directoryStore({ id: "shijian", name: "食間", area: "back_gate", category: "平價簡餐", address: "桃園市中壢區中央路236號", latitude: 24.9644555, longitude: 121.1908401, mapUrl: "https://maps.app.goo.gl/kYUCvWZGpzZR7UiZ9" }),
   directoryStore({ id: "daddys", name: "Daddy's美式餐廳", area: "back_gate", category: "美式餐廳", address: "桃園市中壢區中央路170號", latitude: 24.9647, longitude: 121.1907, mapUrl: "https://maps.app.goo.gl/RbCyVSFUsZnzfRBL9", hours: "週一至週五（時段請洽店家）" }),
   directoryStore({ id: "bafang-central", name: "八方雲集中壢中央店", area: "back_gate", category: "鍋貼／水餃", address: "桃園市中壢區中央路226-1號", latitude: 24.9646, longitude: 121.1909, mapUrl: "https://maps.app.goo.gl/LbWqBANXZV5JN6cj6", hours: "11:00–20:00" }),
-  directoryStore({ id: "shuangxiang-don", name: "雙饗丼桃園中央店", area: "back_gate", category: "日式丼飯", address: "桃園市平鎮區中央路169號", latitude: 24.9648997, longitude: 121.1905978, mapUrl: "https://maps.app.goo.gl/oA3vA2UsJiyaPaXL7", hours: "11:00–14:00、16:30–20:00" }),
+  directoryStore({ id: "shuangxiang-don", name: "雙饗丼桃園中央店", area: "back_gate", category: "日式丼飯", address: "桃園市平鎮區中央路169號", latitude: 24.9648997, longitude: 121.1905978, mapUrl: "https://maps.app.goo.gl/oA3vA2UsJiyaPaXL7", hours: "11:00–14:00、16:30–20:00", menuSourceUrl: "https://www.ubereats.com/tw/store/%E5%8F%8C%E9%A5%97%E4%B8%BC-%E6%A1%83%E5%9C%92%E4%B8%AD%E5%A4%AE%E5%BA%97/uN50Vmw_Um6wnu9Q5JB0HA", menuVerified: true, items: [
+    { id: "shuangxiang-01", name: "炙燒雞腿排丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 168, available: true, tag: "平台參考價" },
+    { id: "shuangxiang-02", name: "咖哩裙擺厚切豬排丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 190, available: true, tag: "平台參考價" },
+    { id: "shuangxiang-03", name: "厚切勝丼 Katsudon", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 170, available: true, tag: "平台參考價" },
+    { id: "shuangxiang-04", name: "海老丼", description: "Uber Eats 公開菜單參考價；店內售價可能不同。", priceNtd: 185, available: true, tag: "平台參考價" },
+  ] }),
   directoryStore({ id: "wangzhexiang", name: "王者香蘭花繡茶中央店", area: "campus", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區中大路300號（中央大學校內）", latitude: 24.9688, longitude: 121.1922, mapUrl: "https://maps.app.goo.gl/1RytoUrfif66WDn49", hours: "週六、週日 11:00–18:00；平日時間請洽店家" }),
   directoryStore({ id: "tea-painting", name: "茶繪", area: "night_market", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區五興路331巷28-2號", latitude: 24.9644891, longitude: 121.1932749, mapUrl: "https://maps.app.goo.gl/1HGdomK3Aa4VYQsD8", hours: "每日 12:00–00:00" }),
   directoryStore({ id: "licheng-drink", name: "立橙茶飲", area: "night_market", category: "手搖飲", categoryGroup: "drink", address: "桃園市中壢區五興路390號", latitude: 24.965003, longitude: 121.1936768, mapUrl: "https://maps.app.goo.gl/w6i5pzgcTYK1MGRTA", hours: "每日 11:30–00:00" }),

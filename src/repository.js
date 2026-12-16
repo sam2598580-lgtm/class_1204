@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=student-pricing-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=student-pricing-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-pricing-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=menu-selection-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=menu-selection-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=menu-selection-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -28,7 +28,9 @@ export class MockRepository {
         for (const key of ["latitude", "longitude", "categoryGroup", "menuSearchUrl"]) {
           if (store[key] !== undefined) existing[key] = store[key];
         }
+        if (!Array.isArray(existing.items)) existing.items = [];
         if (!existing.menuSourceUrl && store.menuSourceUrl) existing.menuSourceUrl = store.menuSourceUrl;
+        if (existing.items.length === 0 && store.items?.length) existing.items = store.items;
       }
       // A Google identity must be restored from Firebase Auth, never trusted from app storage.
       if (state.users?.find((user) => user.uid === state.currentUserId)?.authProvider === "google") state.currentUserId = null;

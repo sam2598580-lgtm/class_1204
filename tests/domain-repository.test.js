@@ -67,6 +67,16 @@ test("一般價格不需學生核驗；只有已核驗學生可接跑腿任務",
   assert.equal(studentOrder.items[0].studentDiscountNtd, 10);
 });
 
+test("舊版瀏覽器資料缺少菜單時會補入新增的公開選餐品項", () => {
+  const storage = new MemoryStorage();
+  const oldState = createSeedState();
+  oldState.stores.find((store) => store.id === "manshiki").items = [];
+  storage.value = JSON.stringify(oldState);
+  const migrated = new MockRepository(storage).getStore("manshiki");
+  assert.ok(migrated.items.some((item) => item.id === "manshiki-01"));
+  assert.match(migrated.menuSourceUrl, /ubereats\.com/);
+});
+
 test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入沿用同一筆資料", () => {
   const storage = new MemoryStorage();
   const repo = new MockRepository(storage);

@@ -1,4 +1,4 @@
-import { firebaseConfig, isGoogleAuthConfigured } from "./firebase-config.js?v=student-pricing-20261216";
+import { firebaseConfig, isGoogleAuthConfigured } from "./firebase-config.js?v=menu-selection-20261216";
 
 const firebaseSdk = "https://www.gstatic.com/firebasejs/11.0.2/";
 let authPromise;

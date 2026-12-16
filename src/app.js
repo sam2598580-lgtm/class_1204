@@ -1,10 +1,10 @@
-import { MockRepository } from "./repository.js?v=student-pricing-20261216";
-import { formatNtd } from "./mock-data.js?v=student-pricing-20261216";
-import { renderApp } from "./views.js?v=student-pricing-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=student-pricing-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=student-pricing-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-pricing-20261216";
-import { feeForDistance, priceForCustomer } from "./domain.js?v=student-pricing-20261216";
+import { MockRepository } from "./repository.js?v=menu-selection-20261216";
+import { formatNtd } from "./mock-data.js?v=menu-selection-20261216";
+import { renderApp } from "./views.js?v=menu-selection-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=menu-selection-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=menu-selection-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=menu-selection-20261216";
+import { feeForDistance, priceForCustomer } from "./domain.js?v=menu-selection-20261216";
 
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 let activeLocationMap = null;
@@ -206,20 +206,18 @@ function clearCart() { ui.cart = []; }
 function addCart(storeId, itemId) {
   const itemStore = state().stores.find((store) => store.id === storeId);
   const item = itemStore?.items.find((entry) => entry.id === itemId);
-  if (itemStore?.acceptingOrders === false) { toast("店家尚未確認與本站合作，目前只提供店家資訊參考。", "info"); return; }
-  if (!item || !item.available || !itemStore.isOpen) { toast("這個品項目前無法加入訂單。", "error"); return; }
+  if (!itemStore?.active || !item || !item.available) { toast("這個品項目前無法加入選餐清單。", "error"); return; }
   const user = currentUser();
-  if (!user) { toast("請先使用 Google 帳號登入。", "error"); return; }
   const otherStoreInCart = ui.cart.find((row) => row.storeId !== storeId);
   if (otherStoreInCart) {
-    openModal({ title: "一張訂單限一家店", message: "目前購物清單已有其他店家的餐點。清空目前餐點並切換到這間店嗎？", confirmText: "清空並切換", danger: false, action: { type: "switch-store", storeId, itemId } });
+    openModal({ title: "選餐清單一次挑一家店", message: "目前的選餐清單屬於其他店家。清空清單並改選這間店嗎？", confirmText: "清空並切換", danger: false, action: { type: "switch-store", storeId, itemId } });
     return;
   }
   const price = priceForCustomer(item, user);
   const existing = ui.cart.find((row) => row.itemId === itemId);
   if (existing) existing.quantity = Math.min(20, existing.quantity + 1);
   else ui.cart.push({ storeId, itemId, name: item.name, priceNtd: price.unitPriceNtd, regularPriceNtd: price.regularPriceNtd, quantity: 1 });
-  toast(price.studentDiscountNtd ? `${item.name} 已加入訂單，已套用學生價` : `${item.name} 已加入訂單`); render();
+  toast(price.studentDiscountNtd ? `${item.name} 已加入選餐清單，已套用學生價` : `${item.name} 已加入選餐清單`); render();
 }
 
 function updateCart(itemId, delta) {
@@ -287,14 +285,14 @@ function handleAction(target) {
       case "open-store": {
         const storeId = target.dataset.storeId;
         if (ui.cart.length && ui.cart.some((row) => row.storeId !== storeId)) {
-          openModal({ title: "一張訂單限一家店", message: "先清空目前購物清單，再查看另一間店嗎？", confirmText: "清空並查看", action: { type: "switch-store", storeId } });
+          openModal({ title: "選餐清單一次挑一家店", message: "先清空目前的選餐清單，再查看另一間店嗎？", confirmText: "清空並查看", action: { type: "switch-store", storeId } });
         } else { ui.selectedStoreId = storeId; ui.page = "store"; render(); window.scrollTo(0, 0); }
         break;
       }
       case "add-cart": addCart(target.dataset.storeId, target.dataset.itemId); break;
       case "cart-plus": updateCart(target.dataset.itemId, 1); break;
       case "cart-minus": updateCart(target.dataset.itemId, -1); break;
-      case "clear-cart": clearCart(); render(); toast("已清空訂單餐點"); break;
+      case "clear-cart": clearCart(); render(); toast("已清空選餐清單"); break;
       case "go-checkout":
         if (!currentUser()) { toast("請先使用 Google 帳號登入。", "error"); break; }
         if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen || repo.getStore(ui.selectedStoreId)?.acceptingOrders === false) { toast("本站目前尚未開放此店家的線上代買。", "error"); break; }

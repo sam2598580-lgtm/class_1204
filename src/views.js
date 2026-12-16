@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=student-pricing-20261216";
-import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=student-pricing-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=student-pricing-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=menu-selection-20261216";
+import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=menu-selection-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=menu-selection-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -147,14 +147,12 @@ function storeCards(stores, ui) {
   return stores.map((store, index) => {
     const fee = storeFee(store, ui);
     const feeLabel = fee === null ? "跑腿費待確認" : `預估跑腿費 ${formatNtd(fee)}`;
-    return `<article class="store-card" data-action="open-store" data-store-id="${esc(store.id)}" role="button" tabindex="0" aria-label="查看${esc(store.name)}，${esc(storeAreaLabel(store.area))}，${storeDistanceLabel(store, ui)}，${feeLabel}"><div class="store-cover cover-${index % 4}"><span class="store-emoji">${storeEmoji(store)}</span><span class="cover-label">${esc(store.category)}</span><span class="cover-orbit orbit-a"></span><span class="cover-orbit orbit-b"></span><span class="reference-overlay">公開資料</span></div><div class="store-card-body"><div class="store-card-meta"><span>${esc(storeAreaLabel(store.area))}</span><span class="meta-dot"></span><span>${store.categoryGroup === "drink" ? "飲料咖啡" : "餐飲"}</span></div><div class="store-title-line"><h3>${esc(store.name)}</h3><span class="closed-label">${store.menuSourceUrl ? "有線上菜單" : "有菜單查詢"}</span></div><p class="store-description">${esc(store.description)}</p><div class="store-card-business"><span>${icon("pin", 13)} ${esc(store.address || "地址待補")}</span><span class="store-distance">${icon("pin", 13)} ${esc(storeDistanceLabel(store, ui))}</span><span class="store-fee">${icon("bag", 13)} ${esc(feeLabel)}</span><span>${icon("clock", 13)} ${esc(store.hours || "營業時間請洽店家")}</span></div><div class="store-card-bottom"><span>${esc(store.category)}</span><span>查看菜單與店家資訊 →</span></div></div></article>`;
+    return `<article class="store-card" data-action="open-store" data-store-id="${esc(store.id)}" role="button" tabindex="0" aria-label="查看${esc(store.name)}，${esc(storeAreaLabel(store.area))}，${storeDistanceLabel(store, ui)}，${feeLabel}"><div class="store-cover cover-${index % 4}"><span class="store-emoji">${storeEmoji(store)}</span><span class="cover-label">${esc(store.category)}</span><span class="cover-orbit orbit-a"></span><span class="cover-orbit orbit-b"></span><span class="reference-overlay">公開資料</span></div><div class="store-card-body"><div class="store-card-meta"><span>${esc(storeAreaLabel(store.area))}</span><span class="meta-dot"></span><span>${store.categoryGroup === "drink" ? "飲料咖啡" : "餐飲"}</span></div><div class="store-title-line"><h3>${esc(store.name)}</h3><span class="closed-label">${store.items?.length ? `${store.items.length} 項可選` : "菜單待補"}</span></div><p class="store-description">${esc(store.description)}</p><div class="store-card-business"><span>${icon("pin", 13)} ${esc(store.address || "地址待補")}</span><span class="store-distance">${icon("pin", 13)} ${esc(storeDistanceLabel(store, ui))}</span><span class="store-fee">${icon("bag", 13)} ${esc(feeLabel)}</span><span>${icon("clock", 13)} ${esc(store.hours || "營業時間請洽店家")}</span></div><div class="store-card-bottom"><span>${esc(store.category)}</span><span>${store.items?.length ? "進店挑選餐點 →" : "查看店家資訊 →"}</span></div></div></article>`;
   }).join("");
 }
 
 function storeLinks(store) {
-  const menuUrl = store.menuSourceUrl || store.menuSearchUrl;
-  const menuLabel = store.menuSourceUrl ? "開啟店家公開菜單／資訊 →" : "搜尋菜單與近期餐點照片 →";
-  return `<div class="store-source-links">${store.mapUrl ? `<a href="${esc(store.mapUrl)}" target="_blank" rel="noopener noreferrer">在 Google Maps 查看地址／路線 →</a>` : ""}${menuUrl ? `<a href="${esc(menuUrl)}" target="_blank" rel="noopener noreferrer">${menuLabel}</a>` : ""}${store.sourceUrl && store.sourceUrl !== store.menuSourceUrl ? `<a href="${esc(store.sourceUrl)}" target="_blank" rel="noopener noreferrer">店家資料來源 →</a>` : ""}</div>`;
+  return store.mapUrl ? `<div class="store-source-links"><a href="${esc(store.mapUrl)}" target="_blank" rel="noopener noreferrer">在 Google Maps 查看地址／路線 →</a></div>` : "";
 }
 
 function storeInfoPanel(store, ui) {
@@ -176,17 +174,39 @@ function menuItemPrice(item, user) {
   return `<div class="menu-price-pair"><strong>一般價 ${formatNtd(price.unitPriceNtd)}</strong><small>如有學生優惠，依店家公布價目為準</small></div>`;
 }
 
+function menuItemCard(store, item, ui, user) {
+  const count = (ui.cart || []).find((row) => row.storeId === store.id && row.itemId === item.id)?.quantity || 0;
+  const artIndex = Math.abs(item.id.split("").reduce((sum, character) => sum + character.charCodeAt(0), 0)) % 4;
+  const action = !item.available
+    ? `<span class="sold-out">暫停供應</span>`
+    : count
+      ? `<div class="quantity-control"><button type="button" data-action="cart-minus" data-item-id="${esc(item.id)}" aria-label="減少${esc(item.name)}">−</button><span>${count}</span><button type="button" data-action="cart-plus" data-item-id="${esc(item.id)}" aria-label="增加${esc(item.name)}">＋</button></div>`
+      : `<button class="add-button menu-add-button" type="button" data-action="add-cart" data-store-id="${esc(store.id)}" data-item-id="${esc(item.id)}">＋<span>加入</span></button>`;
+  return `<article class="menu-item${item.available ? "" : " unavailable"}"><div class="menu-item-art art-${artIndex}">${storeEmoji(store)}<span>${item.tag ? esc(item.tag) : "菜單"}</span></div><div class="menu-item-copy"><div class="menu-item-title"><h3>${esc(item.name)}</h3></div><p>${esc(item.description)}</p>${menuItemPrice(item, user)}</div><div class="menu-item-action">${action}</div></article>`;
+}
+
+function menuSection(store, ui, user) {
+  const cartItems = (ui.cart || []).filter((item) => item.storeId === store.id);
+  const itemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const subtotal = cartItems.reduce((sum, item) => sum + item.priceNtd * item.quantity, 0);
+  const sourceLabel = store.menuSourceUrl?.includes("ubereats.com") ? "Uber Eats 公開菜單" : store.menuSourceUrl?.includes("nidin.shop") ? "你訂分店公開菜單" : store.menuSourceUrl ? "店家公開菜單資訊" : "尚無可核對的分店菜單";
+  const menuContents = store.items.length
+    ? `<div class="menu-list">${store.items.map((item) => menuItemCard(store, item, ui, user)).join("")}</div><p class="menu-source-note">菜單資料：${sourceLabel}。公開外送價格僅供參考，店內實際售價與供應以店家公告為準。</p>`
+    : `<div class="empty-state compact-empty menu-pending"><span>☷</span><strong>這家店的菜單正在整理中</strong><p>${store.menuSourceUrl ? `已找到${sourceLabel}，但目前還沒有整理好可核對的品項與價格。` : "目前還沒有找到可核對的公開品項與價格，因此不會列出猜測的餐點。"}</p></div>`;
+  const cartContents = cartItems.length
+    ? `<div class="cart-lines">${cartItems.map((item) => `<div class="cart-line"><div><strong>${esc(item.name)}</strong><small>${formatNtd(item.priceNtd)} × ${item.quantity}</small></div><div class="quantity-control"><button type="button" data-action="cart-minus" data-item-id="${esc(item.itemId)}" aria-label="減少${esc(item.name)}">−</button><span>${item.quantity}</span><button type="button" data-action="cart-plus" data-item-id="${esc(item.itemId)}" aria-label="增加${esc(item.name)}">＋</button></div></div>`).join("")}</div><div class="cart-subtotal"><span>選餐小計</span><strong>${formatNtd(subtotal)}</strong></div><button type="button" class="text-button clear-selection" data-action="clear-cart">清空選餐</button>`
+    : `<div class="cart-empty"><span class="empty-bowl">🥢</span><strong>還沒有選擇餐點</strong><p>點菜單品項旁的「加入」，挑好後會列在這裡。</p></div>`;
+  return `<div class="menu-layout"><section><div class="section-heading menu-heading"><div><p class="eyebrow">選擇你想吃的</p><h2>店內菜單</h2><p>${store.items.length ? "點選品項旁的加入按鈕，再用 ＋／− 調整數量。" : "先在站內查看可核對的餐點；尚未取得可靠資料的品項會標示待補。"} 價格及供應請以店家公告為準。</p></div><span class="menu-count">${store.items.length ? `${store.items.length} 項可選` : "菜單待補"}</span></div>${menuContents}</section><aside class="cart-card"><div class="cart-card-heading"><div><p class="eyebrow">你的餐點</p><h2>選餐清單</h2></div><span class="cart-count">${itemCount}</span></div>${cartContents}<div class="selection-status"><strong>此清單僅供選餐參考</strong><p>本站尚未開放線上訂購或付款；加入清單不會送出訂單。</p></div></aside></div>`;
+}
+
 function storeView(state, ui, user) {
   const store = getStore(state, ui.selectedStoreId);
   if (!store || !store.active) return `<div class="empty-state"><span>🍽</span><h2>找不到這間店</h2><button class="btn btn-primary" data-action="navigate" data-page="discover">回到店家列表</button></div>`;
-  const cartItems = ui.cart.filter((item) => item.storeId === store.id);
-  const subtotal = cartItems.reduce((sum, row) => sum + row.priceNtd * row.quantity, 0);
   return `<div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button><span class="breadcrumb-small">${esc(storeAreaLabel(store.area))}　/　${esc(store.category)}</span></div>
     <div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">店家資訊參考</span><small>店家尚未確認與本站合作</small></div></div>
     ${storeInfoPanel(store, ui)}
     ${pricingPolicyNote()}
-    <div class="menu-layout"><section><div class="section-heading menu-heading"><div><p class="eyebrow">PUBLIC MENU REFERENCE</p><h2>店家公開菜單</h2><p>${store.menuSourceUrl ? "開啟分店菜單，查看品項並選擇想吃的餐點。" : "此店尚未找到可核實的完整電子菜單，可搜尋近期菜單照片或店家公開資訊。"} 一般消費者依一般價選購；若品項有店家設定學生價，完成學生資格核驗後即可套用。供應與價格以店家公告為準。</p></div><span class="menu-count">${store.items.length ? `${store.items.length} 個參考品項` : store.menuSourceUrl ? "分店線上菜單" : "菜單搜尋"}</span></div>${store.items.length ? `<div class="menu-list">${store.items.map((item) => `<article class="menu-item unavailable"><div class="menu-item-art art-${Math.abs(item.id.split("").reduce((s, c) => s + c.charCodeAt(0), 0)) % 4}">${storeEmoji(store)}<span>${item.tag ? esc(item.tag) : "參考"}</span></div><div class="menu-item-copy"><div class="menu-item-title"><h3>${esc(item.name)}</h3>${item.tag ? `<span class="item-tag">${esc(item.tag)}</span>` : ""}</div><p>${esc(item.description)}</p>${menuItemPrice(item, user)}</div><div class="menu-item-action"><span class="sold-out">參考資訊</span></div></article>`).join("")}</div><div class="menu-external-action">${storeLinks(store)}</div>` : `<div class="empty-state compact-empty"><span>☷</span><strong>${store.menuSourceUrl ? "開啟分店菜單挑選餐點" : "此店尚未提供可核對的電子菜單"}</strong><p>菜單入口會開啟店家點餐頁或近期公開菜單搜尋結果，您可在外部頁面選擇餐點；本站不會代送訂單。</p>${storeLinks(store)}</div>`}</section>
-    <aside class="cart-card"><div class="cart-card-heading"><div><p class="eyebrow">ORDERING STATUS</p><h2>本站代買服務</h2></div><span class="cart-count">—</span></div><div class="cart-empty"><span class="empty-bowl">ℹ️</span><strong>尚未開放線上代買</strong><p>目前只提供店家與公開菜單資訊。店家確認合作、後端與正式金流設定完成後，才會開放下單。</p></div>${storeLinks(store)}</aside></div>`;
+    ${menuSection(store, ui, user)}`;
 }
 
 function checkoutView(state, ui) {
@@ -351,8 +371,8 @@ export function renderApp(state, page, ui) {
 function guestBrowseView(state, page, ui) {
   if (page === "store") {
     const store = getStore(state, ui.selectedStoreId);
-    if (store?.active) return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button></div><div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">店家資訊參考</span><small>線上代買尚未開放</small></div></div>${storeInfoPanel(store, ui)}${pricingPolicyNote()}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">PUBLIC MENU REFERENCE</p><h2>店家公開菜單</h2><p>${esc(store.priceNote || "店內售價與供應情形請以店家公告為準。")}</p></div></div>${store.items.length ? `<div class="menu-list">${store.items.map((item) => `<article class="menu-item unavailable"><div class="menu-item-art">${storeEmoji(store)}</div><div class="menu-item-copy"><h3>${esc(item.name)}</h3><p>${esc(item.description)}</p>${menuItemPrice(item, null)}</div><div class="menu-item-action"><span class="sold-out">參考資訊</span></div></article>`).join("")}</div><div class="menu-external-action">${storeLinks(store)}</div>` : `<div class="empty-state compact-empty"><strong>${store.menuSourceUrl ? "開啟分店菜單挑選餐點" : "此店尚未提供可核對的電子菜單"}</strong><p>可在店家菜單或公開搜尋結果中挑選餐點；本站不會代送訂單。</p>${storeLinks(store)}</div>`}</section></div></main>`;
+    if (store?.active) return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#" data-action="navigate" data-page="discover"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><div class="back-row"><button class="text-button" data-action="navigate" data-page="discover">← 返回店家</button></div><div class="store-detail-hero cover-${state.stores.indexOf(store) % 4}"><span class="store-detail-emoji">${storeEmoji(store)}</span><div><span class="hero-tag">${esc(storeAreaLabel(store.area))} · ${esc(store.category)}</span><h1>${esc(store.name)}</h1><p>${esc(store.description)}</p></div><div class="detail-state"><span class="reference-status">店家資訊參考</span><small>選好餐點後仍需向店家確認</small></div></div>${storeInfoPanel(store, ui)}${pricingPolicyNote()}${menuSection(store, ui, null)}</div></main>`;
   }
   const stores = visibleStores(state.stores, ui);
-  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與菜單入口。消費者可依一般價消費；學生證核驗僅用來領取有設定的學生優惠。本站線上訂購目前尚未開放。</p></section>${pricingPolicyNote()}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>店家、地圖與菜單來源均附在詳細頁面。</p></div></div>${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
+  return `<main class="guest-shell"><header class="guest-header"><a class="brand" href="#"><span class="brand-mark">${icon("bag", 21)}</span><span class="brand-text">巷口代買<small>校園生活補給站</small></span></a><button class="btn btn-primary btn-small" data-action="login-google">Google 登入</button></header><div class="guest-content"><section class="guest-welcome"><span class="hero-tag">中央大學 · 校園與周邊店家</span><h1>附近有什麼好吃？</h1><p>瀏覽中央大學周邊 ${state.stores.filter((store) => store.active).length} 間店家的地址、距離與店內可選餐點。消費者可依一般價查看價格；本站線上訂購目前尚未開放。</p></section>${pricingPolicyNote()}<section class="section-block"><div class="section-heading"><div><p class="eyebrow">CAMPUS STORES</p><h2>中央大學周邊店家</h2><p>有核實菜單的店家可直接選餐，其他店家會標示菜單待補。</p></div></div>${storeToolbar(ui, stores)}<div class="store-grid">${storeCards(stores, ui)}</div></section></div></main>`;
 }

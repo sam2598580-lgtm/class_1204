@@ -22,7 +22,7 @@ test("登入頁只提供真正 Google OAuth 入口", () => {
   assert.equal(html.includes("真實登入尚未啟用"), !isGoogleAuthConfigured());
 });
 
-test("訪客可看已查證店家資訊與公開菜單來源，但尚不能下單", () => {
+test("訪客可直接選店家餐點並調整選餐清單，但尚不能下單", () => {
   const state = createSeedState();
   const list = renderApp(state, "discover", { guest: true, area: "all", query: "" });
   assert.match(list, /宵夜街/);
@@ -32,9 +32,34 @@ test("訪客可看已查證店家資訊與公開菜單來源，但尚不能下�
   const menu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
   assert.match(menu, /韭菜水餃 10 顆/);
   assert.match(menu, /在 Google Maps 查看/);
-  assert.match(menu, /線上代買尚未開放/);
-  assert.doesNotMatch(menu, /data-action="add-cart"/);
+  assert.match(menu, /本站尚未開放線上訂購或付款/);
+  assert.match(menu, /data-action="add-cart"/);
+  assert.match(menu, /選餐清單/);
+  assert.doesNotMatch(menu, /開啟店家公開菜單|搜尋菜單與近期餐點照片/);
+  const selected = renderApp(state, "store", {
+    guest: true, selectedStoreId: "moon-kitchen", area: "all",
+    cart: [{ storeId: "moon-kitchen", itemId: "dong-01", name: "韭菜水餃 10 顆", priceNtd: 85, quantity: 1 }],
+  });
+  assert.match(selected, /data-action="cart-plus"/);
   assert.doesNotMatch(menu, /data-form="checkout"/);
+});
+
+test("店家詳情使用站內菜單選品，不把消費者導去外部菜單", () => {
+  const state = createSeedState();
+  const menu = renderApp(state, "store", { guest: true, selectedStoreId: "manshiki", area: "all", cart: [] });
+  assert.match(menu, /炙燒牛丼/);
+  assert.match(menu, /一般價 \$150/);
+  assert.match(menu, /Uber Eats 公開菜單/);
+  assert.match(menu, /data-action="add-cart" data-store-id="manshiki"/);
+  assert.doesNotMatch(menu, /ubereats\.com\/tw\/store/);
+  const selected = renderApp(state, "store", {
+    guest: true, selectedStoreId: "manshiki", area: "all",
+    cart: [{ storeId: "manshiki", itemId: "manshiki-01", name: "炙燒牛丼", priceNtd: 150, quantity: 2 }],
+  });
+  assert.match(selected, /炙燒牛丼/);
+  assert.match(selected, /選餐小計<\/span><strong>\$300/);
+  assert.match(selected, /data-action="cart-minus"/);
+  assert.match(selected, /清空選餐/);
 });
 
 test("消費者選擇地圖位置後，店家距離與預估跑腿費依距離級距同步重算", () => {
@@ -94,8 +119,9 @@ test("核驗學生可看店家資訊；付款尚未開放", () => {
   const ui = { selectedStoreId: "moon-kitchen", cart: [{ storeId: "moon-kitchen", itemId: "dong-01", name: "韭菜水餃 10 顆", priceNtd: 85, quantity: 1 }], orderFilter: "active" };
   const store = renderApp(state, "store", ui);
   assert.match(store, /韭菜水餃 10 顆/);
-  assert.match(store, /尚未開放線上代買/);
-  assert.doesNotMatch(store, /data-action="add-cart"/);
+  assert.match(store, /本站尚未開放線上訂購或付款/);
+  assert.match(store, /data-action="cart-plus"/);
+  assert.match(store, /選餐清單/);
   const checkout = renderApp(state, "checkout", ui);
   assert.match(checkout, /線上代買準備中/);
   assert.match(checkout, /目前尚未開放建立訂單或付款/);
