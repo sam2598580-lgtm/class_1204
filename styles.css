@@ -67,10 +67,6 @@ a { color: inherit; text-decoration: none; }
 .icon-button { width: 33px; height: 33px; border: 0; border-radius: 50%; background: #edf1ef; color: #6f7e85; font-size: 17px; }
 .mobile-brand { display: none; }
 .content-area { max-width: 1440px; padding: 24px clamp(24px, 4.8vw, 70px) 60px; margin: auto; }
-.demo-banner { min-height: 39px; margin-bottom: 23px; padding: 0 13px; border: 1px solid #e9eadf; border-radius: 9px; display: flex; align-items: center; gap: 9px; color: #777e75; background: #fbfaf3; font-size: 11px; }
-.demo-banner strong { color: #697269; }
-.banner-icon { color: #b48e3e; display: flex; }
-.demo-banner button { margin-left: auto; border: 0; color: #9c8454; background: transparent; font-size: 10px; font-weight: 700; }
 .page-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin: 5px 0 26px; }
 .eyebrow { margin: 0 0 7px; color: #a4aaa7; font-size: 9px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .page-heading h1 { margin: 0; color: var(--ink); font-size: clamp(26px, 3vw, 35px); letter-spacing: -.055em; line-height: 1.18; }
@@ -332,7 +328,6 @@ body {
 .topbar-context { font-size: 13px; }
 .account-indicator { font-size: 11px; }
 .content-area { max-width: 1540px; padding-top: 30px; padding-bottom: 72px; animation: page-enter .42s cubic-bezier(.2,.75,.25,1) both; }
-.demo-banner { border-color: #ece6cf; border-radius: 11px; color: #6f766f; background: linear-gradient(100deg, #fffdf6, #faf8ee); font-size: 12px; }
 .eyebrow { font-size: 10px; }
 .page-heading { margin-bottom: 30px; }
 .page-heading h1 { font-size: clamp(30px, 3.15vw, 39px); letter-spacing: -.045em; }
@@ -422,7 +417,8 @@ body {
 
 .card-panel, .checkout-summary, .order-card, .runner-order-card, .admin-store-card, .profile-card, .profile-help { border-color: #e2e9e4; border-radius: 15px; box-shadow: 0 7px 22px rgba(24,55,68,.045); }
 
-.student-id-panel { grid-column: 1 / -1; padding: 21px; border: 1px solid #e2e9e4; border-radius: 15px; background: #fff; box-shadow: 0 7px 22px rgba(24,55,68,.045); }
+.student-id-panel { grid-column: 1 / -1; padding: 21px; border: 1px solid #e2e9e4; border-radius: 15px; background: #fff; box-shadow: 0 7px 22px rgba(24,55,68,.045); scroll-margin-top: 28px; }
+.student-id-panel:focus { outline: 3px solid rgba(36, 135, 117, .22); outline-offset: 3px; }
 .student-id-heading { display: flex; align-items: center; gap: 12px; }
 .student-id-heading > div { flex: 1; }
 .student-id-heading h3 { margin: 0 0 4px; color: #294250; font-size: 14px; }
@@ -547,8 +543,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
 @media (max-width: 760px) {
   .topbar { height: 62px; }
   .content-area { padding: 18px 16px 36px; }
-  .demo-banner { font-size: 10px; }
-  .demo-banner button { font-size: 9px; }
   .page-heading h1 { font-size: 28px; }
   .page-lead { font-size: 12px; }
   .hero-card { min-height: 228px; padding: 24px 20px 46px; }
@@ -605,7 +599,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
   .menu-layout { grid-template-columns: minmax(0, 1fr) 255px; gap: 12px; }
   .checkout-layout { grid-template-columns: minmax(0, 1fr) 275px; gap: 12px; }
   .order-detail-layout { grid-template-columns: minmax(0,1fr) 260px; gap: 12px; }
-  .demo-banner { font-size: 9px; }
 }
 
 @media (max-width: 760px) {
@@ -620,8 +613,6 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
   .account-indicator { gap: 5px; padding-right: 7px; font-size: 8px; }
   .logout-button { display: none; }
   .content-area { padding: 14px 15px 32px; }
-  .demo-banner { min-height: 37px; margin-bottom: 18px; padding: 7px 9px; font-size: 8px; line-height: 1.5; }
-  .demo-banner button { font-size: 8px; padding: 0; white-space: nowrap; }
   .page-heading { align-items: flex-start; margin-bottom: 19px; }.page-heading h1 { font-size: 26px; }.page-lead { font-size: 10px; }.heading-trailing { padding-top: 5px; }
   .hours-chip { padding: 7px; font-size: 0; gap: 0; }.hours-chip svg { width: 17px; height: 17px; }
   .hero-card { min-height: 220px; padding: 22px 20px 42px; border-radius: 13px; }.hero-copy { width: 68%; }.hero-copy h2 { font-size: 27px; }.hero-copy p { font-size: 10px; max-width: 245px; }.hero-visual { width: 47%; right: -13%; opacity: .9; }.hero-sun { width: 112px; height: 112px; top: 30px; right: 22%; }.hero-plate { width: 108px; height: 108px; top: 49px; right: 25%; border-width: 6px; }.hero-plate:before { width: 79px; height: 79px; }.hero-plate span { top: 33px; left: 32px; width: 28px; height: 23px; }.hero-plate i { top: 55px; left: 46px; width: 20px; height: 19px; }.hero-plate b { top: 37px; left: 54px; width: 18px; height: 18px; }.hero-bottom-note { left: 20px; bottom: 13px; font-size: 8px; }
@@ -643,7 +634,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: #67ae99
 }
 
 @media (max-width: 375px) {
-  .store-title-line h3 { font-size: 10px; }.store-card-bottom { flex-direction: column; gap: 3px; }.demo-banner { font-size: 7px; }.demo-banner button { font-size: 7px; }.account-indicator { max-width: 104px; }.account-indicator > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.hero-copy { width: 76%; }.hero-visual { right: -20%; opacity: .72; }
+  .store-title-line h3 { font-size: 10px; }.store-card-bottom { flex-direction: column; gap: 3px; }.account-indicator { max-width: 104px; }.account-indicator > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.hero-copy { width: 76%; }.hero-visual { right: -20%; opacity: .72; }
 }
 
 .location-picker { margin: 0 0 18px; padding: 19px; border: 1px solid #e4ebe5; border-radius: 15px; background: linear-gradient(145deg, #fff 0%, #f7faf7 100%); box-shadow: 0 12px 28px rgba(36, 61, 54, .06); animation: location-picker-in .24s ease-out both; }

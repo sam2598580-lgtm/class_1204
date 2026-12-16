@@ -102,7 +102,7 @@ test("管理者核驗通過後，同一學生帳號可建立訂單並承接他�
   assert.equal(claimedOrder.runnerUid, "stu-pending");
 });
 
-test("測試用展示訂單凍結品項快照；正式預設店家維持關閉下單", () => {
+test("訂單凍結品項快照；預設店家關閉，建立的體驗訂單不收款", () => {
   const productionSeed = new MockRepository(new MemoryStorage());
   productionSeed.signIn("stu-001");
   assert.throws(() => createFreshOrder(productionSeed), /尚未確認與本站合作/);
@@ -113,7 +113,9 @@ test("測試用展示訂單凍結品項快照；正式預設店家維持關閉�
   assert.equal(order.tipNtd, 12);
   assert.equal(order.totalNtd, 202);
   assert.equal(order.status, "open");
-  assert.equal(order.paymentStatus, "simulated_success");
+  assert.equal(order.paymentMode, "none");
+  assert.equal(order.paymentStatus, "not_collected");
+  assert.equal(order.experienceOnly, true);
   assert.equal(order.storeSnapshot.name, "東東生鮮手工大水餃");
   assert.equal(order.items[0].name, "韭菜水餃 10 顆");
   assert.throws(() => createFreshOrder(repo, { items: [{ itemId: "dong-01", quantity: "NaN" }] }), /數量/);
@@ -148,6 +150,28 @@ test("接單只允許一名核驗學生承接，且不可承接自己的訂單",
   assert.throws(() => repo.claimOrder(order.id, "stu-001"), /已被其他人接走/);
 });
 
+test("體驗模式可在同一瀏覽器完成下單、接單與進度更新，全程不收款", () => {
+  const repo = new MockRepository(new MemoryStorage());
+  repo.enableExperienceMode();
+  repo.signIn("experience-buyer");
+  const order = createFreshOrder(repo, { distanceKm: 0.8, runnerFeeNtd: 30, note: "少冰" });
+  assert.equal(order.status, "open");
+  assert.equal(order.note, "少冰");
+  assert.equal(order.runnerFeeNtd, 30);
+  assert.equal(order.paymentMode, "none");
+  assert.equal(order.paymentStatus, "not_collected");
+  assert.equal(order.experienceOnly, true);
+
+  repo.signIn("experience-runner");
+  repo.claimOrder(order.id, "experience-runner");
+  repo.updateOrderStatus(order.id, "purchasing", "experience-runner");
+  repo.updateOrderStatus(order.id, "ready_for_pickup", "experience-runner");
+  repo.signIn("experience-buyer");
+  const completed = repo.updateOrderStatus(order.id, "completed", "experience-buyer");
+  assert.equal(completed.status, "completed");
+  assert.equal(completed.paymentStatus, "not_collected");
+});
+
 test("跑腿者與消費者只能執行自己角色允許的狀態更新", () => {
   const repo = makeRepo();
   const order = createFreshOrder(repo);
@@ -160,7 +184,7 @@ test("跑腿者與消費者只能執行自己角色允許的狀態更新", () =>
   assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).status, "completed");
 });
 
-test("取消申請被駁回後回復原狀態，核准後標記模擬退款", () => {
+test("取消申請被駁回後回復原狀態，核准後維持未收款", () => {
   const repo = makeRepo();
   const order = createFreshOrder(repo);
   repo.claimOrder(order.id, "stu-002");
@@ -172,7 +196,7 @@ test("取消申請被駁回後回復原狀態，核准後標記模擬退款", ()
   repo.resolveCancellation(order.id, "approve", "admin-001");
   const cancelled = repo.getState().orders.find((entry) => entry.id === order.id);
   assert.equal(cancelled.status, "cancelled");
-  assert.equal(cancelled.paymentStatus, "simulated_refunded");
+  assert.equal(cancelled.paymentStatus, "not_collected");
 });
 
 test("管理者可留下處理理由，將待取餐訂單轉爭議並結案", () => {
@@ -186,7 +210,7 @@ test("管理者可留下處理理由，將待取餐訂單轉爭議並結案", ()
   repo.updateOrderStatus(order.id, "cancelled", "admin-001", "核對後取消並退款");
   const resolved = repo.getState().orders.find((item) => item.id === order.id);
   assert.equal(resolved.status, "cancelled");
-  assert.equal(resolved.paymentStatus, "simulated_refunded");
+  assert.equal(resolved.paymentStatus, "not_collected");
   assert.equal(resolved.events.at(-1).reason, "核對後取消並退款");
 });
 

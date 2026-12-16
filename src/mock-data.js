@@ -20,6 +20,8 @@ const storeDefaults = {
 
 const directoryStore = ({ id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours = "營業時間請以店家當日公告為準", menuSourceUrl, menuUpdatedAt, sourceUrl: sourceOverride, menuSearchName = name, menuVerified = false, items = [], description }) => ({
   ...storeDefaults,
+  acceptingOrders: false,
+  isOpen: false,
   feeBands: storeDefaults.feeBands.map((band) => ({ ...band })),
   items: items.map((item) => ({ ...item })),
   id, name, area, category, categoryGroup, address, latitude, longitude, mapUrl, hours,
@@ -85,6 +87,8 @@ export const createSeedState = () => ({
     { uid: "stu-001", displayName: "林同學", email: "lin.student@demo.edu.tw", studentStatus: "approved", verificationNote: "", verifiedBy: "admin-001", verifiedAt: "2026-11-28T09:00:00.000Z", createdAt: "2026-11-20T02:00:00.000Z" },
     { uid: "stu-002", displayName: "陳同學", email: "chen.student@demo.edu.tw", studentStatus: "approved", verificationNote: "", verifiedBy: "admin-001", verifiedAt: "2026-11-28T09:05:00.000Z", createdAt: "2026-11-22T04:00:00.000Z" },
     { uid: "stu-pending", displayName: "王同學", email: "wang.student@demo.edu.tw", studentStatus: "pending", verificationNote: "", verifiedBy: null, verifiedAt: null, createdAt: "2026-12-03T08:10:00.000Z" },
+    { uid: "experience-buyer", displayName: "體驗消費者", email: "", studentStatus: "approved", isExperience: true, experienceRole: "buyer", createdAt: "2026-12-16T00:00:00.000Z" },
+    { uid: "experience-runner", displayName: "體驗跑腿者", email: "", studentStatus: "approved", isExperience: true, experienceRole: "runner", createdAt: "2026-12-16T00:00:00.000Z" },
     { uid: "admin-001", displayName: "校園管理員", email: "admin@demo.edu.tw", studentStatus: "approved", verificationNote: "", verifiedBy: "admin-001", verifiedAt: "2026-11-01T08:00:00.000Z", createdAt: "2026-10-01T08:00:00.000Z", isAdmin: true },
   ],
   stores: [
@@ -124,14 +128,14 @@ export const createSeedState = () => ({
     {
       id: "order-demo-open", customerUid: "stu-002", runnerUid: null, storeId: "backgate-stew", status: "open",
       items: [{ itemId: "devil-03", name: "豬排炸蛋", unitPriceNtd: 119, quantity: 1 }],
-      foodSubtotalNtd: 85, runnerFeeNtd: 30, tipNtd: 0, totalNtd: 115, paymentMode: "demo", paymentStatus: "simulated_success",
+      foodSubtotalNtd: 119, runnerFeeNtd: 30, tipNtd: 0, totalNtd: 149, paymentMode: "none", paymentStatus: "not_collected", experienceOnly: true,
       pickupPoint: { name: "綜合大樓一樓服務台", description: "靠近大門的服務台旁，取餐時請報訂單末三碼。" },
       note: "少辣，謝謝。", createdAt: "2026-12-04T10:20:00.000Z", updatedAt: "2026-12-04T10:20:00.000Z", events: [], reviewedBy: [], changeRequest: null,
     },
     {
       id: "order-demo-complete", customerUid: "stu-001", runnerUid: "stu-002", storeId: "moon-kitchen", status: "completed",
       items: [{ itemId: "dong-01", name: "韭菜水餃 10 顆", unitPriceNtd: 85, quantity: 1 }],
-      foodSubtotalNtd: 115, runnerFeeNtd: 20, tipNtd: 10, totalNtd: 145, paymentMode: "demo", paymentStatus: "simulated_success",
+      foodSubtotalNtd: 85, runnerFeeNtd: 20, tipNtd: 10, totalNtd: 115, paymentMode: "none", paymentStatus: "not_collected", experienceOnly: true,
       pickupPoint: { name: "綜合大樓一樓服務台", description: "靠近大門的服務台旁，取餐時請報訂單末三碼。" },
       note: "不加辣。", createdAt: "2026-12-02T11:15:00.000Z", updatedAt: "2026-12-02T11:52:00.000Z", events: [], reviewedBy: [], changeRequest: null,
     },

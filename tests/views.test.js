@@ -12,14 +12,26 @@ function asUser(uid) {
   return state;
 }
 
-test("登入頁只提供真正 Google OAuth 入口", () => {
+test("登入頁提供 Google OAuth 與不付款體驗入口", () => {
   const html = renderApp(createSeedState(), "discover", { guest: false });
   assert.match(html, /data-action="login-google"/);
   assert.doesNotMatch(html, /Google 登入（模擬）/);
+  assert.match(html, /data-action="experience-start"/);
   assert.doesNotMatch(html, /快速體驗帳號|demo-account|login-demo/);
   assert.doesNotMatch(html, /guest-browse/);
-  assert.equal((html.match(/data-action=/g) || []).length, 1);
+  assert.equal((html.match(/data-action=/g) || []).length, 2);
   assert.equal(html.includes("真實登入尚未啟用"), !isGoogleAuthConfigured());
+});
+
+test("首頁不顯示舊店家瀏覽提示橫幅；待核驗狀態可直達學生證區塊", () => {
+  const html = renderApp(asUser("stu-pending"), "discover", {});
+  assert.doesNotMatch(html, /demo-banner|店家資訊瀏覽|線上代買與付款服務準備中|重設體驗資料/);
+  assert.match(html, /data-action="open-student-verification"/);
+
+  const applicantState = createSeedState();
+  applicantState.users.push({ uid: "google-applicant", displayName: "申請學生", email: "student@example.edu", studentStatus: "pending", authProvider: "google" });
+  applicantState.currentUserId = "google-applicant";
+  assert.match(renderApp(applicantState, "profile", {}), /id="student-id-verification"/);
 });
 
 test("訪客可直接選店家餐點並調整選餐清單，但尚不能下單", () => {
@@ -32,7 +44,7 @@ test("訪客可直接選店家餐點並調整選餐清單，但尚不能下單",
   const menu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
   assert.match(menu, /韭菜水餃 10 顆/);
   assert.match(menu, /在 Google Maps 查看/);
-  assert.match(menu, /本站尚未開放線上訂購或付款/);
+  assert.match(menu, /體驗下單不會付款/);
   assert.match(menu, /data-action="add-cart"/);
   assert.match(menu, /選餐清單/);
   assert.doesNotMatch(menu, /開啟店家公開菜單|搜尋菜單與近期餐點照片/);
@@ -132,19 +144,20 @@ test("跑腿者的已承接訂單包含完成紀錄，可進入訂單評價流�
   assert.match(detail, /為這次合作留下評價/);
 });
 
-test("核驗學生可看店家資訊；付款尚未開放", () => {
+test("已核驗學生可選菜單並進入不付款體驗結帳", () => {
   const state = asUser("stu-001");
   const ui = { selectedStoreId: "moon-kitchen", cart: [{ storeId: "moon-kitchen", itemId: "dong-01", name: "韭菜水餃 10 顆", priceNtd: 85, quantity: 1 }], orderFilter: "active" };
   const store = renderApp(state, "store", ui);
   assert.match(store, /韭菜水餃 10 顆/);
-  assert.match(store, /本站尚未開放線上訂購或付款/);
+  assert.match(store, /體驗下單不會付款/);
   assert.match(store, /data-action="cart-plus"/);
   assert.match(store, /選餐清單/);
   const checkout = renderApp(state, "checkout", ui);
-  assert.match(checkout, /線上代買準備中/);
-  assert.match(checkout, /目前尚未開放建立訂單或付款/);
+  assert.match(checkout, /建立體驗訂單（不付款）/);
+  assert.match(checkout, /此流程不會收款/);
   assert.doesNotMatch(checkout, /模擬付款並建立訂單/);
   assert.match(renderApp(state, "orders", ui), /我的訂單/);
+  assert.match(renderApp(asUser("stu-002"), "order", { selectedOrderId: "order-demo-open" }), /體驗訂單不會收款/);
 });
 
 test("真實 Google 學生可以拍照或選擇學生證，展示帳號不能提交照片", () => {

@@ -1,10 +1,10 @@
-import { MockRepository } from "./repository.js?v=menu-selection-20261216";
-import { formatNtd } from "./mock-data.js?v=menu-selection-20261216";
-import { renderApp } from "./views.js?v=menu-selection-20261216";
-import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=menu-selection-20261216";
-import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=menu-selection-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=menu-selection-20261216";
-import { feeForDistance, priceForCustomer } from "./domain.js?v=menu-selection-20261216";
+import { MockRepository } from "./repository.js?v=experience-order-accept-20261216";
+import { formatNtd } from "./mock-data.js?v=experience-order-accept-20261216";
+import { renderApp } from "./views.js?v=experience-order-accept-20261216";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js?v=experience-order-accept-20261216";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js?v=experience-order-accept-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-order-accept-20261216";
+import { feeForDistance, priceForCustomer } from "./domain.js?v=experience-order-accept-20261216";
 
 const CAMPUS_ORIGIN = { latitude: 24.9684403, longitude: 121.1915503 };
 let activeLocationMap = null;
@@ -197,12 +197,33 @@ function navigate(page) {
   if (page === "admin" && !currentUser()?.isAdmin) { toast("只有管理者可以使用管理控制台。", "error"); return; }
   ui.page = page; render(); window.scrollTo({ top: 0, behavior: "smooth" });
 }
+function openStudentVerification() {
+  ui.page = "profile";
+  render();
+  requestAnimationFrame(() => {
+    const section = document.querySelector("#student-id-verification");
+    section?.scrollIntoView({ behavior: "smooth", block: "center" });
+    section?.focus({ preventScroll: true });
+  });
+}
 function openModal({ title, message, confirmText = "確認", danger = false, action }) {
   ui.modal = { title, message, confirmText, danger }; ui.pendingAction = action; render();
 }
 function closeModal() { ui.modal = null; ui.pendingAction = null; render(); }
 
 function clearCart() { ui.cart = []; }
+function enterExperience(uid = "experience-buyer") {
+  repo.enableExperienceMode();
+  repo.signIn(uid);
+  ui.guest = false;
+  ui.cart = [];
+  ui.selectedStoreId = null;
+  ui.selectedOrderId = null;
+  ui.page = uid === "experience-runner" ? "runner" : "discover";
+  ui.runnerFilter = "available";
+  render();
+  toast(uid === "experience-runner" ? "已進入跑腿接單體驗。" : "已進入下單體驗。", "info");
+}
 function addCart(storeId, itemId) {
   const itemStore = state().stores.find((store) => store.id === storeId);
   const item = itemStore?.items.find((entry) => entry.id === itemId);
@@ -235,6 +256,7 @@ function handleAction(target) {
   try {
     switch (action) {
       case "navigate": navigate(target.dataset.page); break;
+      case "open-student-verification": openStudentVerification(); break;
       case "scroll-stores": document.querySelector("#store-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "toggle-location-map": ui.locationPickerOpen = !ui.locationPickerOpen; render(); break;
       case "reset-user-location": ui.userLocation = null; ui.locationPickerOpen = true; render(); toast("已改以中央大學為基準估算距離與跑腿費。", "info"); break;
@@ -267,6 +289,13 @@ function handleAction(target) {
           render();
         }).catch((error) => reportError(error));
         break;
+      case "experience-start": enterExperience("experience-buyer"); break;
+      case "experience-runner-start": enterExperience("experience-runner"); break;
+      case "experience-switch-role": {
+        const nextUid = currentUser()?.experienceRole === "runner" ? "experience-buyer" : "experience-runner";
+        enterExperience(nextUid);
+        break;
+      }
       case "login-demo":
         if (currentUser()?.authProvider === "google") {
           signOutGoogle().then(() => { firebaseGoogleUser = null; repo.signIn(target.dataset.uid); ui.studentVerificationRecord = null; ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); })
@@ -295,7 +324,7 @@ function handleAction(target) {
       case "clear-cart": clearCart(); render(); toast("已清空選餐清單"); break;
       case "go-checkout":
         if (!currentUser()) { toast("請先使用 Google 帳號登入。", "error"); break; }
-        if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen || repo.getStore(ui.selectedStoreId)?.acceptingOrders === false) { toast("本站目前尚未開放此店家的線上代買。", "error"); break; }
+        if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen || repo.getStore(ui.selectedStoreId)?.acceptingOrders === false) { toast("此店目前沒有可體驗下單的餐點。", "error"); break; }
         {
           const store = repo.getStore(ui.selectedStoreId);
           const user = currentUser();
@@ -367,7 +396,25 @@ function handleSubmit(form, event) {
     switch (form.dataset.form) {
       case "store-search": ui.query = String(data.query || "").trim(); ui.allStores = true; render(); break;
       case "checkout": {
-        throw new Error("線上付款尚未啟用，系統不會建立訂單或扣款。");
+        const store = repo.getStore(ui.selectedStoreId);
+        if (!store || !ui.cart.length || ui.cart.some((row) => row.storeId !== store.id)) throw new Error("請先選擇同一家店的餐點。");
+        const origin = ui.userLocation || CAMPUS_ORIGIN;
+        const distanceKm = mapDistanceKm(origin, store);
+        const runnerFeeNtd = feeForDistance(store.feeBands, distanceKm);
+        const order = repo.createOrder({
+          storeId: store.id,
+          items: ui.cart.map(({ itemId, quantity }) => ({ itemId, quantity })),
+          tipNtd: data.tipNtd || 0,
+          note: data.note || "",
+          distanceKm,
+          runnerFeeNtd,
+        });
+        ui.cart = [];
+        ui.selectedOrderId = order.id;
+        ui.page = "order";
+        render();
+        toast("體驗訂單已建立；本流程不會扣款。", "info");
+        break;
       }
       case "cancel-request": repo.requestCancellation(form.dataset.orderId, currentUser().uid, data.reason || ""); render(); toast("取消申請已送交管理者。", "info"); break;
       case "change-request": {

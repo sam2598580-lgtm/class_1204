@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=menu-selection-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=menu-selection-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=menu-selection-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=experience-order-accept-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-order-accept-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-order-accept-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -98,7 +98,18 @@ export class MockRepository {
     return this.getState();
   }
 
-  createOrder({ storeId, items, tipNtd = 0, note = "" }) {
+  enableExperienceMode() {
+    this.#commit((state) => {
+      state.config.serviceOpen = true;
+      for (const store of state.stores) {
+        if (!store.active || !store.items?.some((item) => item.available !== false)) continue;
+        store.isOpen = true;
+        store.acceptingOrders = true;
+      }
+    });
+  }
+
+  createOrder({ storeId, items, tipNtd = 0, note = "", runnerFeeNtd, distanceKm }) {
     const user = this.getCurrentUser();
     if (!user) throw new Error("請先使用 Google 帳號登入");
     const store = this.getStore(storeId);
@@ -120,15 +131,18 @@ export class MockRepository {
     });
     if (!snapshots.length) throw new Error("請先選擇餐點");
     const foodSubtotalNtd = calculateFoodSubtotal(snapshots);
-    const runnerFeeNtd = feeForDistance(store.feeBands, store.distanceKm);
+    const actualDistanceKm = Number.isFinite(Number(distanceKm)) && Number(distanceKm) >= 0 ? Number(distanceKm) : Number(store.distanceKm);
+    const resolvedRunnerFeeNtd = Number.isFinite(Number(runnerFeeNtd)) && Number(runnerFeeNtd) >= 0
+      ? Math.round(Number(runnerFeeNtd))
+      : feeForDistance(store.feeBands, actualDistanceKm);
     const normalizedTip = Math.round(Number(tipNtd));
-    const totalNtd = calculateTotal({ foodSubtotalNtd, runnerFeeNtd, tipNtd: normalizedTip });
+    const totalNtd = calculateTotal({ foodSubtotalNtd, runnerFeeNtd: resolvedRunnerFeeNtd, tipNtd: normalizedTip });
     const createdAt = now();
     const order = {
       id: uid("order"), customerUid: user.uid, runnerUid: null, storeId: store.id, status: "open",
-      storeSnapshot: { name: store.name, area: store.area, distanceKm: store.distanceKm, category: store.category, description: store.description },
-      items: snapshots, foodSubtotalNtd, runnerFeeNtd, tipNtd: normalizedTip, totalNtd,
-      paymentMode: "demo", paymentStatus: "simulated_success",
+      storeSnapshot: { name: store.name, area: store.area, distanceKm: actualDistanceKm, category: store.category, description: store.description },
+      items: snapshots, foodSubtotalNtd, runnerFeeNtd: resolvedRunnerFeeNtd, tipNtd: normalizedTip, totalNtd,
+      paymentMode: "none", paymentStatus: "not_collected", experienceOnly: true,
       pickupPoint: { name: this.state.config.pickupPointName, description: this.state.config.pickupPointDescription },
       note: String(note).trim().slice(0, 240), createdAt, updatedAt: createdAt, events: [], reviewedBy: [], changeRequest: null,
     };
@@ -158,7 +172,7 @@ export class MockRepository {
     } else if (actor.isAdmin && ["completed", "cancelled", "disputed"].includes(nextStatus)) {
       if (["completed", "cancelled", "disputed"].includes(nextStatus) && !String(reason).trim()) throw new Error("管理者結案或標記爭議時請填寫處理理由");
       this.#move(order, nextStatus, actorUid, String(reason).trim().slice(0, 240));
-      if (nextStatus === "cancelled") order.paymentStatus = "simulated_refunded";
+      if (nextStatus === "cancelled") order.paymentStatus = "not_collected";
     } else if (actorUid === order.runnerUid && ["purchasing", "ready_for_pickup"].includes(nextStatus)) {
       this.#move(order, nextStatus, actorUid);
     } else {
@@ -173,7 +187,7 @@ export class MockRepository {
     if (!this.getUser(actorUid)) throw new Error("請先登入");
     if (actorUid !== order.customerUid || order.status !== "open") throw new Error("只有尚未接單的本人訂單可以直接取消");
     this.#move(order, "cancelled", actorUid, "消費者取消");
-    order.paymentStatus = "simulated_refunded";
+    order.paymentStatus = "not_collected";
     this.#commit(() => {});
     return clone(order);
   }
@@ -196,7 +210,7 @@ export class MockRepository {
     if (order.status !== "cancellation_requested") throw new Error("此訂單沒有待處理的取消申請");
     if (decision === "approve") {
       this.#move(order, "cancelled", adminUid, reason || "管理者核准取消");
-      order.paymentStatus = "simulated_refunded";
+      order.paymentStatus = "not_collected";
     } else {
       const previous = order.events.slice().reverse().find((event) => event.toStatus === "cancellation_requested")?.fromStatus || "accepted";
       this.#move(order, previous, adminUid, reason || "管理者駁回取消，恢復原狀態");
