@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isReviewer() {
+      return signedIn()
+        && request.auth.token.email.lower() == 'sam2598580@gmail.com';
+    }
+
+    function validSubmission(uid) {
+      return request.resource.data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoData', 'photoMimeType', 'photoBytes',
+          'status', 'submittedAt', 'reviewNote', 'reviewedBy', 'reviewedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoData', 'photoMimeType', 'photoBytes',
+          'status', 'submittedAt', 'reviewNote', 'reviewedBy', 'reviewedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() <= 80
+        && request.resource.data.photoData is string
+        && request.resource.data.photoData.size() <= 574000
+        && request.resource.data.photoMimeType == 'image/jpeg'
+        && request.resource.data.photoBytes is int
+        && request.resource.data.photoBytes <= 430080
+        && request.resource.data.status == 'pending'
+        && request.resource.data.submittedAt == request.time
+        && request.resource.data.reviewNote == ''
+        && request.resource.data.reviewedBy == null
+        && request.resource.data.reviewedAt == null;
+    }
+
+    match /studentVerifications/{uid} {
+      allow get, list: if isReviewer() || (signedIn() && request.auth.uid == uid);
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && validSubmission(uid);
+
+      allow update: if (
+          signedIn()
+          && request.auth.uid == uid
+          && resource.data.status in ['pending', 'rejected']
+          && validSubmission(uid)
+        ) || (
+          isReviewer()
+          && resource.data.status == 'pending'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'status', 'reviewNote', 'reviewedBy', 'reviewedAt',
+            'photoData', 'photoMimeType', 'photoBytes'
+          ])
+          && request.resource.data.status in ['approved', 'rejected']
+          && request.resource.data.reviewNote is string
+          && request.resource.data.reviewNote.size() <= 200
+          && request.resource.data.reviewedBy == request.auth.token.email
+          && request.resource.data.reviewedAt == request.time
+          && !('photoData' in request.resource.data)
+          && !('photoMimeType' in request.resource.data)
+          && !('photoBytes' in request.resource.data)
+        );
+
+      allow delete: if false;
+    }
+  }
+}

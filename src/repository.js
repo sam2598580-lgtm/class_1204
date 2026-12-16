@@ -1,5 +1,6 @@
 import { STORAGE_KEY, createSeedState } from "./mock-data.js";
 import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent } from "./domain.js";
+import { isStudentVerificationAdmin } from "./firebase-config.js";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
@@ -53,9 +54,27 @@ export class MockRepository {
         user.email = String(email).slice(0, 254);
         user.authProvider = "google";
       }
+      if (isStudentVerificationAdmin(email)) {
+        user.isAdmin = true;
+        user.studentStatus = "approved";
+      } else {
+        delete user.isAdmin;
+      }
       state.currentUserId = appUid;
     });
     return this.getCurrentUser();
+  }
+  setGoogleStudentVerification(googleUid, verification) {
+    const appUid = `google-${googleUid}`;
+    this.#commit((state) => {
+      const user = state.users.find((item) => item.uid === appUid && item.authProvider === "google");
+      if (!user || user.isAdmin) return;
+      user.studentStatus = verification?.status === "approved" ? "approved" : verification?.status === "rejected" ? "rejected" : "pending";
+      user.verificationNote = String(verification?.reviewNote || "").slice(0, 200);
+      user.verifiedBy = verification?.reviewedBy || null;
+      user.verifiedAt = verification?.reviewedAt || null;
+    });
+    return this.getUser(appUid);
   }
   signOut() { this.#commit((state) => { state.currentUserId = null; }); }
   resetDemo() {

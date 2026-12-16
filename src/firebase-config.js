@@ -6,6 +6,13 @@ export const firebaseConfig = {
   appId: "1:276058892793:web:b03469b52dbd87bed7f528",
 };
 
+// This mailbox is the only account allowed to review real student submissions.
+export const studentVerificationAdminEmail = "sam2598580@gmail.com";
+
+export function isStudentVerificationAdmin(email) {
+  return String(email || "").trim().toLowerCase() === studentVerificationAdminEmail;
+}
+
 export function isGoogleAuthConfigured() {
   return Boolean(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId && firebaseConfig.appId);
 }

@@ -58,6 +58,33 @@ test("核驗消費者可見店家、結帳模擬付款與自有訂單頁", () =>
   assert.match(renderApp(state, "orders", ui), /我的訂單/);
 });
 
+test("真實 Google 學生可以拍照或選擇學生證，展示帳號不能提交照片", () => {
+  const state = createSeedState();
+  const applicant = { uid: "google-student-01", displayName: "測試學生", email: "student@example.edu", studentStatus: "pending", authProvider: "google" };
+  state.users.push(applicant);
+  state.currentUserId = applicant.uid;
+  const html = renderApp(state, "profile", {});
+  assert.match(html, /data-form="student-id"/);
+  assert.match(html, /type="file"[^>]+capture="environment"/);
+  assert.match(html, /privacyConsent/);
+  assert.match(html, /sam2598580@gmail\.com/);
+
+  const demo = renderApp(asUser("stu-pending"), "profile", {});
+  assert.match(demo, /展示帳號只供體驗畫面/);
+  assert.doesNotMatch(demo, /data-form="student-id"/);
+});
+
+test("指定 Google 管理者可檢視私有學生證申請", () => {
+  const state = createSeedState();
+  const admin = state.users.find((user) => user.uid === "admin-001");
+  Object.assign(admin, { email: "sam2598580@gmail.com", authProvider: "google" });
+  state.currentUserId = admin.uid;
+  const html = renderApp(state, "admin", { adminTab: "verification", studentVerifications: [{ uid: "applicant-01", displayName: "測試學生", email: "student@example.edu", photoMimeType: "image/jpeg", photoData: "cGhvdG8=", submittedAt: "2026-12-16T01:00:00.000Z" }] });
+  assert.match(html, /PRIVATE STUDENT ID REVIEW/);
+  assert.match(html, /data:image\/jpeg;base64,cGhvdG8=/);
+  assert.match(html, /data-cloud="true"/);
+});
+
 test("管理者可查詢訂單、編輯菜單、費率和處理例外", () => {
   const state = asUser("admin-001");
   assert.match(renderApp(state, "admin", { adminTab: "stores" }), /data-form="edit-menu-item"/);

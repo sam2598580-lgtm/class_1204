@@ -2,6 +2,8 @@ import { MockRepository } from "./repository.js";
 import { formatNtd } from "./mock-data.js";
 import { renderApp } from "./views.js";
 import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js";
+import { friendlyVerificationError, getStudentVerification, listPendingStudentVerifications, reviewStudentVerification, submitStudentId } from "./firebase-verification.js";
+import { isStudentVerificationAdmin } from "./firebase-config.js";
 
 const repo = new MockRepository();
 const root = document.querySelector("#app");
@@ -10,11 +12,82 @@ const ui = {
   page: "discover", area: "all", query: "", allStores: false, selectedStoreId: null, cart: [],
   selectedOrderId: null, orderFilter: "active", runnerFilter: "available", adminTab: "verification",
   adminOrderFilter: { id: "", status: "all", date: "" }, modal: null, pendingAction: null,
+  studentVerificationRecord: null, studentVerificationError: "", studentVerifications: null,
+  studentVerificationsLoading: false, studentVerificationsError: "", studentVerificationsLoadedAt: 0,
 };
+let firebaseGoogleUser = null;
 
 function state() { return repo.getState(); }
 function currentUser() { return repo.getCurrentUser(); }
-function render() { root.innerHTML = renderApp(state(), ui.page, ui); }
+function render() {
+  root.innerHTML = renderApp(state(), ui.page, ui);
+  const user = currentUser();
+  if (ui.page === "admin" && ui.adminTab === "verification" && user?.authProvider === "google" && isStudentVerificationAdmin(user.email)) {
+    refreshCloudVerifications(user);
+  }
+}
+
+function refreshCloudVerifications(user) {
+  if (ui.studentVerificationsLoading || Date.now() - ui.studentVerificationsLoadedAt < 30000) return;
+  ui.studentVerificationsLoading = true;
+  ui.studentVerificationsError = "";
+  listPendingStudentVerifications().then((items) => {
+    ui.studentVerifications = items;
+    ui.studentVerificationsLoadedAt = Date.now();
+    ui.studentVerificationsLoading = false;
+    if (currentUser()?.uid === user.uid && ui.page === "admin" && ui.adminTab === "verification") render();
+  }).catch((error) => {
+    ui.studentVerificationsError = friendlyVerificationError(error);
+    ui.studentVerificationsLoading = false;
+    ui.studentVerificationsLoadedAt = Date.now();
+    if (currentUser()?.uid === user.uid && ui.page === "admin") render();
+  });
+}
+
+function syncStudentVerification(googleUser) {
+  if (!googleUser?.uid || isStudentVerificationAdmin(googleUser.email)) {
+    ui.studentVerificationRecord = null;
+    ui.studentVerificationError = "";
+    return;
+  }
+  getStudentVerification(googleUser.uid).then((record) => {
+    if (firebaseGoogleUser?.uid !== googleUser.uid) return;
+    ui.studentVerificationRecord = record;
+    ui.studentVerificationError = "";
+    repo.setGoogleStudentVerification(googleUser.uid, record);
+    render();
+  }).catch((error) => {
+    if (firebaseGoogleUser?.uid !== googleUser.uid) return;
+    ui.studentVerificationError = friendlyVerificationError(error);
+    render();
+  });
+}
+
+function applyGoogleAuthUser(googleUser) {
+  if (!googleUser?.email) {
+    firebaseGoogleUser = null;
+    if (currentUser()?.authProvider === "google") repo.signOut();
+    ui.studentVerificationRecord = null;
+    ui.studentVerificationError = "";
+    return null;
+  }
+  const changedAccount = firebaseGoogleUser?.uid !== googleUser.uid;
+  firebaseGoogleUser = googleUser;
+  if (changedAccount) {
+    ui.studentVerificationRecord = null;
+    ui.studentVerificationError = "";
+    ui.studentVerifications = null;
+    ui.studentVerificationsLoadedAt = 0;
+  }
+  const appUser = repo.signInGoogle({ uid: googleUser.uid, email: googleUser.email, displayName: googleUser.displayName });
+  if (appUser.isAdmin) {
+    ui.page = "admin";
+    ui.studentVerificationRecord = null;
+  } else {
+    syncStudentVerification(googleUser);
+  }
+  return appUser;
+}
 
 function toast(message, type = "success") {
   const el = document.createElement("div");
@@ -71,22 +144,24 @@ function handleAction(target) {
       case "scroll-stores": document.querySelector("#store-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
       case "login-google":
         signInWithGoogle().then((googleUser) => {
-          repo.signInGoogle({ uid: googleUser.uid, email: googleUser.email, displayName: googleUser.displayName });
-          ui.guest = false; ui.page = "discover"; toast("Google 帳號驗證成功。學生帳號目前待核驗。"); render();
+          const appUser = applyGoogleAuthUser(googleUser);
+          ui.guest = false;
+          toast(appUser?.isAdmin ? "管理者已登入；可審核學生證照片。" : "Google 帳號登入成功。請在個人資料提交學生證照片。");
+          render();
         }).catch((error) => reportError(error));
         break;
       case "login-demo":
         if (currentUser()?.authProvider === "google") {
-          signOutGoogle().then(() => { repo.signIn(target.dataset.uid); ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); })
+          signOutGoogle().then(() => { firebaseGoogleUser = null; repo.signIn(target.dataset.uid); ui.studentVerificationRecord = null; ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); })
             .catch((error) => reportError(error));
-        } else { repo.signIn(target.dataset.uid); ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); }
+        } else { repo.signIn(target.dataset.uid); firebaseGoogleUser = null; ui.studentVerificationRecord = null; ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); }
         break;
       case "guest-browse": ui.guest = true; ui.page = "discover"; render(); break;
       case "logout":
         if (currentUser()?.authProvider === "google") {
-          signOutGoogle().then(() => { repo.signOut(); clearCart(); ui.guest = false; ui.page = "discover"; render(); })
+          signOutGoogle().then(() => { firebaseGoogleUser = null; repo.signOut(); ui.studentVerificationRecord = null; clearCart(); ui.guest = false; ui.page = "discover"; render(); })
             .catch((error) => reportError(error));
-        } else { repo.signOut(); clearCart(); ui.guest = false; ui.page = "discover"; render(); }
+        } else { repo.signOut(); firebaseGoogleUser = null; ui.studentVerificationRecord = null; clearCart(); ui.guest = false; ui.page = "discover"; render(); }
         break;
       case "reset-demo": openModal({ title: "重設展示資料？", message: "所有模擬訂單、評價、核驗和管理修改會還原為初始展示資料。", confirmText: "重設資料", danger: true, action: { type: "reset" } }); break;
       case "area-filter": ui.area = target.dataset.area; render(); break;
@@ -191,7 +266,40 @@ function handleSubmit(form, event) {
       case "verify-user": {
         const status = event.submitter?.dataset.status;
         if (!status) throw new Error("請選擇核驗結果");
+        if (form.dataset.cloud === "true") {
+          if (!firebaseGoogleUser || !isStudentVerificationAdmin(firebaseGoogleUser.email)) throw new Error("請以指定的 Google 管理者帳號登入。");
+          const uid = form.dataset.uid;
+          event.submitter.disabled = true;
+          reviewStudentVerification(uid, status, data.note || "", firebaseGoogleUser.email).then(() => {
+            ui.studentVerificationsLoadedAt = 0;
+            ui.studentVerifications = null;
+            render();
+            toast(status === "approved" ? "學生證核驗通過，照片已刪除。" : "已退回重拍，舊照片已刪除。", "info");
+          }).catch((error) => { event.submitter.disabled = false; reportError(friendlyVerificationError(error)); });
+          break;
+        }
         repo.setStudentStatus(form.dataset.uid, status, data.note || ""); render(); toast(status === "approved" ? "學生身分已核驗。" : "已記錄核驗結果。", "info"); break;
+      }
+      case "student-id": {
+        if (!firebaseGoogleUser || currentUser()?.authProvider !== "google" || currentUser()?.isAdmin) throw new Error("請先使用自己的 Google 學生帳號登入。");
+        if (!form.elements.privacyConsent.checked) throw new Error("請先同意學生證照片的使用方式。");
+        const file = form.elements.studentIdPhoto.files?.[0];
+        if (!file) throw new Error("請先拍攝或選擇學生證照片。");
+        const submitButton = event.submitter;
+        if (submitButton) { submitButton.disabled = true; submitButton.textContent = "照片縮小與安全傳送中…"; }
+        submitStudentId(firebaseGoogleUser, file).then((record) => {
+          ui.studentVerificationRecord = record;
+          ui.studentVerificationError = "";
+          ui.studentVerificationsLoadedAt = 0;
+          repo.setGoogleStudentVerification(firebaseGoogleUser.uid, record);
+          render();
+          toast("學生證照片已送出，等待管理者核驗。", "info");
+        }).catch((error) => {
+          ui.studentVerificationError = friendlyVerificationError(error);
+          render();
+          reportError(friendlyVerificationError(error));
+        });
+        break;
       }
       case "fee-bands": repo.updateStore(form.dataset.storeId, { feeBands: parseFeeBands(data.bands) }); render(); toast("店家距離費率已更新，套用於新訂單。"); break;
       case "add-menu": repo.addMenuItem(form.dataset.storeId, { name: data.name, description: data.description, priceNtd: data.priceNtd }); render(); toast("菜單品項已新增。"); break;
@@ -252,8 +360,7 @@ render();
 
 if (isGoogleAuthConfigured()) {
   watchGoogleAuth((googleUser) => {
-    if (googleUser?.email) repo.signInGoogle({ uid: googleUser.uid, email: googleUser.email, displayName: googleUser.displayName });
-    else if (currentUser()?.authProvider === "google") repo.signOut();
+    applyGoogleAuthUser(googleUser);
     render();
   }, reportError).catch(reportError);
 }

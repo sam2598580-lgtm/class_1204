@@ -14,7 +14,15 @@ GitHub Pages 是靜態主機，Firebase Web App 的用戶端設定已填入 [src
 
 ## 尚未提供的正式服務
 
-目前登入 token 只用來確認 Google 身分；學生核驗、管理者權限、訂單、付款和通知並沒有伺服器端儲存或授權。前端 `localStorage` 只用於課程展示資料，不可用來保護真實個資、訂單或管理功能。正式上線需接上可信任後端（例如 Firebase Auth + Firestore），並以 Security Rules 驗證 Firebase UID 與角色。
+目前訂單、付款和一般管理資料仍是 `localStorage` 展示資料，沒有伺服器端儲存或授權；它們不能保護真實交易或營運資料。學生證核驗則另依下方 Firestore 流程存放，需先建立資料庫並發布規則後才可使用。
+
+## 學生證照片核驗（Firebase Firestore）
+
+真實 Google 學生帳號可在「個人資料」拍攝／選擇學生證照片；瀏覽器會先把照片縮小為 JPEG（最多 420 KiB），再傳送至 `studentVerifications/{Firebase UID}` 私有文件。照片不會存進 `localStorage`。僅本人及程式指定的管理者 `sam2598580@gmail.com` 可以讀取；管理者核驗通過或退回後，照片影像會從文件刪除，只留下結果、時間及選填備註。展示帳號不能上傳或審核真實照片。
+
+這個流程使用 Cloud Firestore，不使用 Cloud Storage，因此不需為 Storage 升級 Blaze；Firestore 本身仍需在 Firebase 專案建立。Firestore 資料庫位置一經建立無法變更，建議選台灣 `asia-east1`。建立後請部署本 repo 的 `firestore.rules`（使用 Firebase CLI：`firebase deploy --only firestore:rules`，或在 Firebase Console → Firestore → 規則貼入同一份規則並發布）。規則部署前，真實學生上傳和管理者審核會被拒絕。
+
+Firestore 的免費配額有限，應在 Firebase Console 留意使用量與預算通知。學生證屬敏感個資，請只拍攝核驗所需範圍，避免把照片貼到公開議題或展示畫面。
 
 ## 本機執行
 

@@ -1,6 +1,6 @@
 import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js";
 import { feeForDistance } from "./domain.js";
-import { isGoogleAuthConfigured } from "./firebase-config.js";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
@@ -190,9 +190,25 @@ function verificationNotice(user) {
   return `<div class="verification-notice ${rejected ? "is-rejected" : ""}"><span class="verify-icon">${icon(rejected ? "alert" : "clock", 18)}</span><div><strong>${rejected ? "學生身分尚未通過核驗" : "學生身分核驗中"}</strong><p>${rejected ? esc(user.verificationNote || "請聯絡管理者確認核驗結果。") : "管理者完成學生身分核驗後，即可開放下單與接單功能。"}</p></div>${pill(rejected ? "未通過" : "待核驗", rejected ? "pill-rejected" : "pill-pending")}</div>`;
 }
 
-function profileView(user) {
-  return `${pageHeading("YOUR PROFILE", "個人資料", "示範帳號資料與學生身分核驗狀態。")}
-    <div class="profile-layout"><section class="card-panel profile-card"><div class="profile-avatar ${user.isAdmin ? "avatar-admin" : ""}">${user.isAdmin ? icon("shield", 25) : esc(initials(user.displayName))}</div><p class="eyebrow">${user.isAdmin ? "ADMINISTRATOR" : "STUDENT ACCOUNT"}</p><h2>${esc(user.displayName)}</h2><p class="muted">${esc(user.email)}</p><div class="profile-status-row"><span>學生身分狀態</span>${pill(user.isAdmin ? "管理者" : user.studentStatus === "approved" ? "已核驗" : user.studentStatus === "rejected" ? "未通過" : "待核驗", user.isAdmin || user.studentStatus === "approved" ? "pill-success" : "pill-pending")}</div>${user.verificationNote ? `<div class="profile-note">管理者備註：${esc(user.verificationNote)}</div>` : ""}<div class="profile-info"><span>${icon("shield", 17)} ${user.authProvider === "google" ? "已使用 Google 安全登入" : "展示模式帳號"}</span><span>${icon("bag", 17)} 同一帳號可使用消費者與跑腿者功能</span></div><button class="btn btn-secondary btn-block" data-action="logout">登出此帳號</button></section><aside class="card-panel profile-help"><span class="profile-help-icon">${icon("shield", 21)}</span><h3>身分核驗說明</h3><p>為維護校園服務範圍，只有完成學生身分核驗的帳號可以建立訂單或接取跑腿任務。</p><p>示範環境由管理者在管理控制台檢視帳號並更新核驗狀態；系統不會保存學生證影像。</p>${user.studentStatus === "approved" ? `<div class="approved-message">${icon("check", 17)} 你的帳號已核驗，可開始使用服務。</div>` : ""}</aside></div>`;
+function studentIdCard(user, ui) {
+  if (user.isAdmin) return `<div class="student-id-panel"><div class="student-id-heading"><span class="profile-help-icon">${icon("shield", 20)}</span><div><h3>管理者帳號</h3><p>此 Google 帳號可以檢視及處理學生證核驗申請。</p></div></div></div>`;
+  if (user.authProvider !== "google") return `<div class="student-id-panel"><div class="student-id-heading"><span class="profile-help-icon">${icon("shield", 20)}</span><div><h3>學生證核驗</h3><p>請先使用自己的 Google 帳號登入，才能安全提交本人學生證。</p></div></div><p class="student-id-demo-note">展示帳號只供體驗畫面，不能提交照片或核驗真實帳號。</p></div>`;
+  const record = ui.studentVerificationRecord;
+  const statusText = record?.status === "approved" ? "已通過核驗" : record?.status === "rejected" ? "需要重新提交" : record?.status === "pending" ? "照片已送出，等待管理者核驗" : "尚未提交學生證照片";
+  const statusClass = record?.status === "approved" ? "pill-success" : record?.status === "rejected" ? "pill-rejected" : "pill-pending";
+  const showForm = !record || record.status === "rejected" || record.status === "pending";
+  return `<div class="student-id-panel"><div class="student-id-heading"><span class="profile-help-icon">${icon("shield", 20)}</span><div><h3>學生證照片核驗</h3><p>使用手機拍照或從裝置選擇清晰的學生證照片。</p></div>${pill(statusText, statusClass)}</div>
+    ${ui.studentVerificationError ? `<p class="student-id-error" role="status">${esc(ui.studentVerificationError)}</p>` : ""}
+    ${record?.reviewNote ? `<p class="student-id-review-note">管理者回覆：${esc(record.reviewNote)}</p>` : ""}
+    ${record?.status === "pending" ? `<p class="student-id-pending">已收到照片，請等待管理者審核。若照片不清楚，可重新選擇照片後再次送出。</p>` : ""}
+    ${record?.status === "approved" ? `<div class="approved-message">${icon("check", 17)} 核驗完成；學生證影像已從系統刪除。</div>` : ""}
+    ${showForm ? `<form class="student-id-form" data-form="student-id"><label class="field-label">拍攝或選擇學生證<input name="studentIdPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" required /><small>支援 JPG、PNG、WebP；單張照片原始檔最多 12 MB，送出前會在此裝置自動縮小。</small></label><label class="student-id-consent"><input type="checkbox" name="privacyConsent" required /><span>我同意將學生證照片安全傳送至 Firebase，僅供學生身分核驗。核驗完成後，系統會刪除照片，只保留核驗結果與必要備註。</span></label><button class="btn btn-primary" type="submit">送出學生證照片 ${icon("arrow", 16)}</button></form>` : ""}
+    <p class="student-id-privacy">照片僅本人與 <strong>${esc(studentVerificationAdminEmail)}</strong> 可讀取；其他學生與展示管理員無法查看。</p></div>`;
+}
+
+function profileView(user, ui) {
+  return `${pageHeading("YOUR PROFILE", "個人資料", "帳號資料與學生身分核驗狀態。")}
+    <div class="profile-layout"><section class="card-panel profile-card"><div class="profile-avatar ${user.isAdmin ? "avatar-admin" : ""}">${user.isAdmin ? icon("shield", 25) : esc(initials(user.displayName))}</div><p class="eyebrow">${user.isAdmin ? "ADMINISTRATOR" : "STUDENT ACCOUNT"}</p><h2>${esc(user.displayName)}</h2><p class="muted">${esc(user.email)}</p><div class="profile-status-row"><span>學生身分狀態</span>${pill(user.isAdmin ? "管理者" : user.studentStatus === "approved" ? "已核驗" : user.studentStatus === "rejected" ? "未通過" : "待核驗", user.isAdmin || user.studentStatus === "approved" ? "pill-success" : user.studentStatus === "rejected" ? "pill-rejected" : "pill-pending")}</div>${user.verificationNote ? `<div class="profile-note">管理者備註：${esc(user.verificationNote)}</div>` : ""}<div class="profile-info"><span>${icon("shield", 17)} ${user.authProvider === "google" ? "已使用 Google 安全登入" : "展示模式帳號"}</span><span>${icon("bag", 17)} 同一帳號可使用消費者與跑腿者功能</span></div><button class="btn btn-secondary btn-block" data-action="logout">登出此帳號</button></section><aside class="card-panel profile-help"><span class="profile-help-icon">${icon("shield", 21)}</span><h3>身分核驗說明</h3><p>為維護校園服務範圍，只有完成學生身分核驗的帳號可以建立訂單或接取跑腿任務。</p><p>學生證影像由 Firebase 私有紀錄保護；審核完成後自動刪除，只保留核驗結果。</p>${user.studentStatus === "approved" ? `<div class="approved-message">${icon("check", 17)} 你的帳號已核驗，可開始使用服務。</div>` : ""}</aside>${studentIdCard(user, ui)}</div>`;
 }
 
 function adminView(state, ui) {
@@ -203,12 +219,17 @@ function adminView(state, ui) {
   return `${pageHeading("ADMINISTRATION", "管理控制台", "核驗學生身分、維護店家菜單與費率，並處理訂單例外。", pill("管理者權限", "pill-admin"))}
     <div class="admin-stats"><div><small>待核驗學生</small><strong>${pending.length}</strong><span>需要管理者確認</span></div><div><small>進行中訂單</small><strong>${activeOrders.length}</strong><span>等待處理或履約</span></div><div><small>服務店家</small><strong>${stores.filter((store) => store.active).length}</strong><span>宵夜街與後門商圈</span></div></div>
     <div class="admin-tabs">${[["verification", "學生核驗"], ["stores", "店家與費率"], ["operations", "訂單與檢舉"]].map(([key, label]) => `<button class="admin-tab ${tab === key ? "selected" : ""}" data-action="admin-tab" data-tab="${key}">${label}</button>`).join("")}</div>
-    ${tab === "verification" ? adminVerification(state, pending) : tab === "stores" ? adminStores(state) : adminOperations(state, ui)}`;
+    ${tab === "verification" ? adminVerification(state, pending, ui) : tab === "stores" ? adminStores(state) : adminOperations(state, ui)}`;
 }
 
-function adminVerification(state, pending) {
-  return `<section class="admin-section"><div class="section-heading"><div><p class="eyebrow">STUDENT ACCESS</p><h2>學生身分核驗</h2><p>核驗程序在系統外完成；此處只更新狀態與處理備註。</p></div></div>${pending.length ? `<div class="admin-table">${pending.map((user) => `<div class="admin-user-row"><div class="avatar avatar-small">${esc(initials(user.displayName))}</div><div class="admin-user-main"><strong>${esc(user.displayName)}</strong><small>${esc(user.email)} · 加入於 ${time(user.createdAt)}</small></div><form class="admin-inline-note" data-form="verify-user" data-uid="${esc(user.uid)}"><input name="note" placeholder="核驗備註（選填）" maxlength="200" /><button class="btn btn-primary btn-small" type="submit" data-status="approved">通過核驗</button><button class="btn btn-danger-soft btn-small" type="submit" data-status="rejected">未通過</button></form></div>`).join("")}</div>` : `<div class="empty-state compact-empty"><span>✓</span><strong>目前沒有待核驗帳號</strong><p>新帳號登入後會出現在這裡。</p></div>`}
-    <div class="verified-list"><h3>已處理帳號</h3>${state.users.filter((user) => !user.isAdmin && user.studentStatus !== "pending").map((user) => `<div class="verified-row"><span class="avatar avatar-small">${esc(initials(user.displayName))}</span><span><strong>${esc(user.displayName)}</strong><small>${esc(user.email)}</small></span>${pill(user.studentStatus === "approved" ? "已核驗" : "未通過", user.studentStatus === "approved" ? "pill-success" : "pill-rejected")}</div>`).join("")}</div></section>`;
+function adminVerification(state, pending, ui) {
+  const activeUser = state.users.find((user) => user.uid === state.currentUserId);
+  const realAdmin = activeUser?.authProvider === "google";
+  const cloudQueue = ui.studentVerifications || [];
+  const cloudSection = realAdmin ? `<div class="section-heading verification-queue-heading"><div><p class="eyebrow">PRIVATE STUDENT ID REVIEW</p><h2>學生證照片申請 <span>${cloudQueue.length}</span></h2><p>只有指定 Google 管理者帳號能讀取照片。完成核驗時，證件影像會立即刪除。</p></div></div>${ui.studentVerificationsError ? `<p class="student-id-error" role="status">${esc(ui.studentVerificationsError)}</p>` : ui.studentVerificationsLoading ? `<div class="empty-state compact-empty"><span>◌</span><strong>正在載入私有核驗申請…</strong></div>` : cloudQueue.length ? `<div class="student-id-review-grid">${cloudQueue.map((item) => `<article class="student-id-review-card"><img src="data:${esc(item.photoMimeType || "image/jpeg")};base64,${esc(item.photoData || "")}" alt="${esc(item.displayName)} 的學生證照片" /><div class="student-id-review-copy"><strong>${esc(item.displayName)}</strong><small>${esc(item.email)} · ${item.submittedAt ? time(item.submittedAt) : "剛剛提交"}</small><form class="student-id-review-form" data-form="verify-user" data-cloud="true" data-uid="${esc(item.uid)}"><input name="note" placeholder="核驗備註（選填）" maxlength="200" /><div><button class="btn btn-primary btn-small" type="submit" data-status="approved">通過核驗</button><button class="btn btn-danger-soft btn-small" type="submit" data-status="rejected">退回重拍</button></div></form></div></article>`).join("")}</div>` : `<div class="empty-state compact-empty"><span>✓</span><strong>沒有待審學生證</strong><p>新照片送出後會出現在此處。</p></div>`}` : "";
+  const demoSection = `<div class="section-heading verification-queue-heading"><div><p class="eyebrow">DEMO RECORDS</p><h2>${realAdmin ? "展示帳號（非真實照片申請）" : "展示核驗資料"}</h2><p>${realAdmin ? "此區只操作本機展示資料，不能核驗真實 Google 學生帳號。" : "展示帳號不會提交或檢視真實學生證照片。"}</p></div></div>${pending.length ? `<div class="admin-table">${pending.map((user) => `<div class="admin-user-row"><div class="avatar avatar-small">${esc(initials(user.displayName))}</div><div class="admin-user-main"><strong>${esc(user.displayName)}</strong><small>${esc(user.email)} · 加入於 ${time(user.createdAt)}</small></div><form class="admin-inline-note" data-form="verify-user" data-uid="${esc(user.uid)}"><input name="note" placeholder="核驗備註（選填）" maxlength="200" /><button class="btn btn-primary btn-small" type="submit" data-status="approved">通過核驗</button><button class="btn btn-danger-soft btn-small" type="submit" data-status="rejected">未通過</button></form></div>`).join("")}</div>` : `<div class="empty-state compact-empty"><span>✓</span><strong>目前沒有待核驗展示帳號</strong></div>`}
+    <div class="verified-list"><h3>已處理展示帳號</h3>${state.users.filter((user) => !user.isAdmin && user.studentStatus !== "pending").map((user) => `<div class="verified-row"><span class="avatar avatar-small">${esc(initials(user.displayName))}</span><span><strong>${esc(user.displayName)}</strong><small>${esc(user.email)}</small></span>${pill(user.studentStatus === "approved" ? "已核驗" : "未通過", user.studentStatus === "approved" ? "pill-success" : "pill-rejected")}</div>`).join("")}</div></section>`;
+  return `<section class="admin-section"><div class="section-heading"><div><p class="eyebrow">STUDENT ACCESS</p><h2>學生身分核驗</h2><p>真實 Google 帳號使用 Firebase 私有學生證申請；展示資料仍只存在本機。</p></div></div>${cloudSection}${demoSection}`;
 }
 
 function adminStores(state) {
@@ -246,7 +267,7 @@ export function renderApp(state, page, ui) {
             : page === "order" ? orderDetailView(state, user, ui)
               : page === "runner" ? runnerView(state, user, ui)
                 : page === "admin" ? user.isAdmin ? adminView(state, ui) : `<div class="empty-state"><span>🔒</span><h2>只有管理者可以使用此頁面</h2></div>`
-                  : page === "profile" ? profileView(user)
+                  : page === "profile" ? profileView(user, ui)
                     : dashboardView(state, user, ui);
   return shell(state, user, page, content, ui);
 }
