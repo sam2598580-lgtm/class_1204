@@ -211,4 +211,7 @@ test("樣式表包含桌機與手機斷點及手機導覽列", async () => {
   assert.match(css, /@media \(max-width: 375px\)/);
   assert.match(css, /\.mobile-nav/);
   assert.match(css, /\.store-card:focus-visible/);
+  assert.match(css, /\.verification-link:hover/);
+  assert.match(css, /\.verification-link:focus-visible/);
+  assert.match(css, /\.verification-notice \.verify-icon/);
 });

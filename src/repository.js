@@ -1,6 +1,6 @@
-import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=experience-order-accept-20261216";
-import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-order-accept-20261216";
-import { isStudentVerificationAdmin } from "./firebase-config.js?v=experience-order-accept-20261216";
+import { STORAGE_KEY, createSeedState } from "./mock-data.js?v=student-verification-polish-20261216";
+import { calculateFoodSubtotal, calculateTotal, canReview, canTransition, feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=student-verification-polish-20261216";
+import { isStudentVerificationAdmin } from "./firebase-config.js?v=student-verification-polish-20261216";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const now = () => new Date().toISOString();
