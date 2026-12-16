@@ -1,6 +1,6 @@
-import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=all-stores-menu-20261216";
-import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=all-stores-menu-20261216";
-import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=all-stores-menu-20261216";
+import { formatNtd, statusLabel, storeAreaLabel } from "./mock-data.js?v=experience-login-fallback-20261216";
+import { feeForDistance, isApprovedStudent, priceForCustomer } from "./domain.js?v=experience-login-fallback-20261216";
+import { isGoogleAuthConfigured, studentVerificationAdminEmail } from "./firebase-config.js?v=experience-login-fallback-20261216";
 
 const esc = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
 const initials = (name = "同學") => [...name].slice(0, 2).join("");
