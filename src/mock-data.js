@@ -1,4 +1,6 @@
 import { NIDIN_MENUS } from "./nidin-menu-data.js";
+import { STORE_PHOTOS } from "./store-photo-data.js";
+import { MENU_PHOTOS } from "./menu-photo-data.js";
 
 export const STORAGE_KEY = "campus-runner-demo-v2";
 
@@ -75,7 +77,23 @@ const createNearbyStores = () => [
   directoryStore({ id: "louisa-ncu", name: "路易莎咖啡中央大學門市", area: "campus", category: "咖啡／輕食", categoryGroup: "drink", address: "桃園市中壢區中大路300號人文社會科學大樓一樓113室", latitude: 24.968, longitude: 121.1906, mapUrl: "https://www.google.com/maps/search/?api=1&query=%E8%B7%AF%E6%98%93%E8%8E%8E%E4%B8%AD%E5%A4%AE%E5%A4%A7%E5%AD%B8%E9%96%80%E5%B8%82%20%E4%B8%AD%E5%A4%A7%E8%B7%AF300%E8%99%9F", sourceUrl: NIDIN_MENUS["louisa-ncu"].source, menuSourceUrl: NIDIN_MENUS["louisa-ncu"].source, menuUpdatedAt: NIDIN_MENUS["louisa-ncu"].updatedAt, menuVerified: true, items: NIDIN_MENUS["louisa-ncu"].items, description: "中央大學人文社會科學大樓門市；地址與分店菜單連結取自公開店別點餐頁及地圖搜尋。" }),
 ];
 
-export const createSeedState = () => ({
+function cleanStoreText(value) {
+  return String(value || "")
+    .replace(/；?店名、地址(?:及|與)地圖連結取自公開(?:店別點餐頁及地圖搜尋|目錄)。?/g, "")
+    .replace(/店家與菜單資訊取自公開來源。?/g, "")
+    .replace(/公開外送菜單提供品項參考。?/g, "菜單品項供選餐參考。")
+    .replace(/公開來源未提供可確認的現行品項價格。?/g, "菜單品項尚待整理。")
+    .replace(/不同公開來源所列時段略有差異。?/g, "營業時間請以店家公告為準。")
+    .replace(/時段取自公開目錄。?/g, "營業時間請以店家公告為準。")
+    .replace(/Uber Eats 公開菜單參考價/g, "菜單價格參考")
+    .replace(/Uber Eats 公開外送價參考/g, "菜單價格參考")
+    .replace(/Uber Eats 公開外送價/g, "菜單價格參考")
+    .replace(/平台參考價/g, "價格參考")
+    .trim();
+}
+
+export const createSeedState = () => {
+  const seed = ({
   currentUserId: null,
   config: {
     pickupPointName: "綜合大樓一樓服務台",
@@ -142,7 +160,27 @@ export const createSeedState = () => ({
   ],
   reviews: [],
   reports: [],
-});
+  });
+  seed.stores = seed.stores.map((store) => ({
+    ...store,
+    ...(STORE_PHOTOS[store.id] || {}),
+    description: cleanStoreText(store.description),
+    priceNote: store.menuVerified ? "菜單價格與供應請以店家公告為準。" : cleanStoreText(store.priceNote),
+    items: (store.items || []).map((item) => ({
+      ...item,
+      description: cleanStoreText(item.description),
+      tag: cleanStoreText(item.tag),
+      imageUrl: MENU_PHOTOS[item.id] || item.imageUrl || "",
+    })),
+  }));
+  for (const store of seed.stores) {
+    delete store.sourceUrl;
+    delete store.menuSourceUrl;
+    delete store.menuSearchUrl;
+    delete store.menuUpdatedAt;
+  }
+  return seed;
+};
 
 export const formatNtd = (amount) => new Intl.NumberFormat("zh-TW", { style: "currency", currency: "TWD", maximumFractionDigits: 0 }).format(Number(amount || 0));
 export const storeAreaLabel = (area) => ({ night_market: "宵夜街", back_gate: "後門商圈", campus: "校園內" }[area] || "中央大學周邊");

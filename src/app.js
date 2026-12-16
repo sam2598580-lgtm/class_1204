@@ -406,6 +406,7 @@ function handleSubmit(form, event) {
           items: ui.cart.map(({ itemId, quantity }) => ({ itemId, quantity })),
           tipNtd: data.tipNtd || 0,
           note: data.note || "",
+          paymentMethod: data.paymentMethod || "cash",
           distanceKm,
           runnerFeeNtd,
         });

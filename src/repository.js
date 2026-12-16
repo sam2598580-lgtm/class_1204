@@ -25,11 +25,23 @@ export class MockRepository {
           state.stores.push(store);
           continue;
         }
-        for (const key of ["latitude", "longitude", "categoryGroup", "menuSearchUrl"]) {
+        for (const key of ["latitude", "longitude", "categoryGroup", "photoUrl"]) {
           if (store[key] !== undefined) existing[key] = store[key];
         }
+        for (const key of ["sourceUrl", "menuSourceUrl", "menuSearchUrl", "menuUpdatedAt", "photoSourceUrl", "photoCredit"]) delete existing[key];
+        if (store.description && /公開來源|取自公開|公開外送菜單|不同公開來源|時段取自|Uber Eats/.test(existing.description || "")) existing.description = store.description;
+        if (store.menuVerified) existing.priceNote = "菜單價格與供應請以店家公告為準。";
         if (!Array.isArray(existing.items)) existing.items = [];
-        if (!existing.menuSourceUrl && store.menuSourceUrl) existing.menuSourceUrl = store.menuSourceUrl;
+        for (const item of existing.items) {
+          const catalogItem = store.items?.find((candidate) => candidate.id === item.id);
+          if (catalogItem) {
+            if (catalogItem.imageUrl) item.imageUrl = catalogItem.imageUrl;
+            if (/Uber Eats|平台參考價/.test(`${item.description || ""} ${item.tag || ""}`)) {
+              item.description = catalogItem.description;
+              item.tag = catalogItem.tag;
+            }
+          }
+        }
         if (existing.items.length === 0 && store.items?.length) existing.items = store.items;
       }
       // A Google identity must be restored from Firebase Auth, never trusted from app storage.
@@ -109,7 +121,7 @@ export class MockRepository {
     });
   }
 
-  createOrder({ storeId, items, tipNtd = 0, note = "", runnerFeeNtd, distanceKm }) {
+  createOrder({ storeId, items, tipNtd = 0, note = "", runnerFeeNtd, distanceKm, paymentMethod = "cash" }) {
     const user = this.getCurrentUser();
     if (!user) throw new Error("請先使用 Google 帳號登入");
     const store = this.getStore(storeId);
@@ -117,6 +129,7 @@ export class MockRepository {
     if (store.acceptingOrders === false) throw new Error("此店家尚未確認與本站合作，目前只提供店家資訊參考");
     if (!store.isOpen) throw new Error("此店家或校園服務目前未開放下單");
     if (!Array.isArray(items)) throw new Error("訂單餐點資料無效");
+    if (!["cash", "credit_card", "line_pay"].includes(paymentMethod)) throw new Error("請選擇付款方式");
     const snapshots = items.map(({ itemId, quantity }) => {
       const item = store.items.find((candidate) => candidate.id === itemId);
       if (!item || !item.available) throw new Error("菜單品項已售罄或不存在");
@@ -142,7 +155,7 @@ export class MockRepository {
       id: uid("order"), customerUid: user.uid, runnerUid: null, storeId: store.id, status: "open",
       storeSnapshot: { name: store.name, area: store.area, distanceKm: actualDistanceKm, category: store.category, description: store.description },
       items: snapshots, foodSubtotalNtd, runnerFeeNtd: resolvedRunnerFeeNtd, tipNtd: normalizedTip, totalNtd,
-      paymentMode: "none", paymentStatus: "not_collected", experienceOnly: true,
+      paymentMode: "none", paymentMethod, paymentStatus: "not_collected", experienceOnly: true,
       pickupPoint: { name: this.state.config.pickupPointName, description: this.state.config.pickupPointDescription },
       note: String(note).trim().slice(0, 240), createdAt, updatedAt: createdAt, events: [], reviewedBy: [], changeRequest: null,
     };
