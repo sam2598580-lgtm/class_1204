@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSeedState } from "../src/mock-data.js";
 import { renderApp } from "../src/views.js";
+import { isGoogleAuthConfigured } from "../src/firebase-config.js";
 
 function asUser(uid) {
   const state = createSeedState();
@@ -9,9 +10,12 @@ function asUser(uid) {
   return state;
 }
 
-test("登入頁提供 Google 模擬登入與訪客瀏覽入口", () => {
+test("登入頁提供真正 Google OAuth 入口並將展示帳號分流標示", () => {
   const html = renderApp(createSeedState(), "discover", { guest: false });
-  assert.match(html, /Google 登入（模擬）/);
+  assert.match(html, /data-action="login-google"/);
+  assert.doesNotMatch(html, /Google 登入（模擬）/);
+  assert.match(html, /展示模式帳號/);
+  assert.equal(html.includes("真實登入尚未啟用"), !isGoogleAuthConfigured());
   assert.match(html, /guest-browse/);
   assert.match(html, /不會發生真實交易/);
 });
@@ -22,6 +26,7 @@ test("訪客可看店家和菜單，但只能登入後選購", () => {
   assert.match(list, /宵夜街/);
   assert.match(list, /後門商圈/);
   assert.match(list, /data-action="open-store"/);
+  assert.match(list, /role="button" tabindex="0" aria-label="開啟月亮食堂/);
   const menu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
   assert.match(menu, /香煎雞腿飯/);
   assert.match(menu, /登入後選購/);
@@ -76,4 +81,5 @@ test("樣式表包含桌機與手機斷點及手機導覽列", async () => {
   assert.match(css, /@media \(max-width: 760px\)/);
   assert.match(css, /@media \(max-width: 375px\)/);
   assert.match(css, /\.mobile-nav/);
+  assert.match(css, /\.store-card:focus-visible/);
 });

@@ -14,7 +14,11 @@ export class MockRepository {
   #read() {
     try {
       const saved = this.storage?.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : createSeedState();
+      if (!saved) return createSeedState();
+      const state = JSON.parse(saved);
+      // A Google identity must be restored from Firebase Auth, never trusted from app storage.
+      if (state.users?.find((user) => user.uid === state.currentUserId)?.authProvider === "google") state.currentUserId = null;
+      return state;
     } catch {
       return createSeedState();
     }
@@ -33,6 +37,24 @@ export class MockRepository {
   signIn(uidValue) {
     if (!this.getUser(uidValue)) throw new Error("找不到此示範帳號");
     this.#commit((state) => { state.currentUserId = uidValue; });
+    return this.getCurrentUser();
+  }
+
+  signInGoogle({ uid: googleUid, email = "", displayName = "Google 使用者" }) {
+    if (!googleUid || !email) throw new Error("Google 帳號沒有提供有效的使用者識別資料");
+    const appUid = `google-${googleUid}`;
+    this.#commit((state) => {
+      let user = state.users.find((item) => item.uid === appUid);
+      if (!user) {
+        user = { uid: appUid, displayName: String(displayName).slice(0, 80), email: String(email).slice(0, 254), studentStatus: "pending", verificationNote: "", verifiedBy: null, verifiedAt: null, createdAt: now(), authProvider: "google" };
+        state.users.push(user);
+      } else {
+        user.displayName = String(displayName || user.displayName).slice(0, 80);
+        user.email = String(email).slice(0, 254);
+        user.authProvider = "google";
+      }
+      state.currentUserId = appUid;
+    });
     return this.getCurrentUser();
   }
   signOut() { this.#commit((state) => { state.currentUserId = null; }); }

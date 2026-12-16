@@ -47,6 +47,21 @@ test("待核驗學生不能建立訂單或接單", () => {
   assert.throws(() => repo.claimOrder("order-demo-open"), /已核驗學生/);
 });
 
+test("Google 帳號以 Firebase uid 建立唯一待核驗學生，重複登入沿用同一筆資料", () => {
+  const storage = new MemoryStorage();
+  const repo = new MockRepository(storage);
+  const first = repo.signInGoogle({ uid: "firebase-123", email: "real@example.edu", displayName: "真實同學" });
+  assert.equal(first.uid, "google-firebase-123");
+  assert.equal(first.authProvider, "google");
+  assert.equal(first.studentStatus, "pending");
+  assert.equal(first.isAdmin, undefined);
+  repo.signInGoogle({ uid: "firebase-123", email: "real@example.edu", displayName: "同學改名" });
+  assert.equal(repo.getState().users.filter((user) => user.uid === "google-firebase-123").length, 1);
+  assert.equal(repo.getCurrentUser().displayName, "同學改名");
+  const restored = new MockRepository(storage);
+  assert.equal(restored.getCurrentUser(), null, "App localStorage must not restore a Google session without Firebase Auth");
+});
+
 test("管理者核驗通過後，同一學生帳號可建立訂單並承接他人訂單", () => {
   const repo = makeRepo("admin-001");
   repo.setStudentStatus("stu-pending", "approved", "校務資料確認完成");

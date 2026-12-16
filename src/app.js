@@ -1,6 +1,7 @@
 import { MockRepository } from "./repository.js";
 import { formatNtd } from "./mock-data.js";
 import { renderApp } from "./views.js";
+import { isGoogleAuthConfigured, signInWithGoogle, signOutGoogle, watchGoogleAuth } from "./firebase-auth.js";
 
 const repo = new MockRepository();
 const root = document.querySelector("#app");
@@ -68,10 +69,25 @@ function handleAction(target) {
     switch (action) {
       case "navigate": navigate(target.dataset.page); break;
       case "scroll-stores": document.querySelector("#store-section")?.scrollIntoView({ behavior: "smooth", block: "start" }); break;
-      case "login-default": repo.signIn("stu-001"); ui.guest = false; ui.page = "discover"; toast("已使用已核驗學生示範帳號登入"); render(); break;
-      case "login-demo": repo.signIn(target.dataset.uid); ui.guest = false; ui.page = "discover"; toast(`已切換為${currentUser().displayName}`); render(); break;
+      case "login-google":
+        signInWithGoogle().then((googleUser) => {
+          repo.signInGoogle({ uid: googleUser.uid, email: googleUser.email, displayName: googleUser.displayName });
+          ui.guest = false; ui.page = "discover"; toast("Google 帳號驗證成功。學生帳號目前待核驗。"); render();
+        }).catch((error) => reportError(error));
+        break;
+      case "login-demo":
+        if (currentUser()?.authProvider === "google") {
+          signOutGoogle().then(() => { repo.signIn(target.dataset.uid); ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); })
+            .catch((error) => reportError(error));
+        } else { repo.signIn(target.dataset.uid); ui.guest = false; ui.page = "discover"; toast(`已切換為展示帳號：${currentUser().displayName}`); render(); }
+        break;
       case "guest-browse": ui.guest = true; ui.page = "discover"; render(); break;
-      case "logout": repo.signOut(); clearCart(); ui.guest = false; ui.page = "discover"; render(); break;
+      case "logout":
+        if (currentUser()?.authProvider === "google") {
+          signOutGoogle().then(() => { repo.signOut(); clearCart(); ui.guest = false; ui.page = "discover"; render(); })
+            .catch((error) => reportError(error));
+        } else { repo.signOut(); clearCart(); ui.guest = false; ui.page = "discover"; render(); }
+        break;
       case "reset-demo": openModal({ title: "重設展示資料？", message: "所有模擬訂單、評價、核驗和管理修改會還原為初始展示資料。", confirmText: "重設資料", danger: true, action: { type: "reset" } }); break;
       case "area-filter": ui.area = target.dataset.area; render(); break;
       case "open-store": {
@@ -202,6 +218,11 @@ root.addEventListener("click", (event) => {
   if (target.matches("[data-action='open-store']") && event.target.closest("button")) return;
   event.preventDefault(); handleAction(target);
 });
+root.addEventListener("keydown", (event) => {
+  const target = event.target.closest("[data-action='open-store'][role='button']");
+  if (!target || event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault(); handleAction(target);
+});
 root.addEventListener("submit", (event) => {
   const form = event.target.closest("form[data-form]");
   if (form) handleSubmit(form, event);
@@ -228,3 +249,11 @@ root.addEventListener("input", (event) => {
 window.addEventListener("keydown", (event) => { if (event.key === "Escape" && ui.modal) closeModal(); });
 
 render();
+
+if (isGoogleAuthConfigured()) {
+  watchGoogleAuth((googleUser) => {
+    if (googleUser?.email) repo.signInGoogle({ uid: googleUser.uid, email: googleUser.email, displayName: googleUser.displayName });
+    else if (currentUser()?.authProvider === "google") repo.signOut();
+    render();
+  }, reportError).catch(reportError);
+}
