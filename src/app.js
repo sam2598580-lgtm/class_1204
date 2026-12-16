@@ -112,6 +112,7 @@ function clearCart() { ui.cart = []; }
 function addCart(storeId, itemId) {
   const itemStore = state().stores.find((store) => store.id === storeId);
   const item = itemStore?.items.find((entry) => entry.id === itemId);
+  if (itemStore?.acceptingOrders === false) { toast("店家尚未確認與本站合作，目前只提供店家資訊參考。", "info"); return; }
   if (!item || !item.available || !itemStore.isOpen) { toast("這個品項目前無法加入訂單。", "error"); return; }
   const user = currentUser();
   if (!user || user.studentStatus !== "approved") { toast("請先完成學生身分核驗。", "error"); return; }
@@ -163,7 +164,7 @@ function handleAction(target) {
             .catch((error) => reportError(error));
         } else { repo.signOut(); firebaseGoogleUser = null; ui.studentVerificationRecord = null; clearCart(); ui.guest = false; ui.page = "discover"; render(); }
         break;
-      case "reset-demo": openModal({ title: "重設展示資料？", message: "所有模擬訂單、評價、核驗和管理修改會還原為初始展示資料。", confirmText: "重設資料", danger: true, action: { type: "reset" } }); break;
+      case "reset-demo": openModal({ title: "重設體驗資料？", message: "訂單、評價、核驗和管理修改會還原為初始資料。", confirmText: "重設資料", danger: true, action: { type: "reset" } }); break;
       case "area-filter": ui.area = target.dataset.area; render(); break;
       case "open-store": {
         const storeId = target.dataset.storeId;
@@ -178,7 +179,7 @@ function handleAction(target) {
       case "clear-cart": clearCart(); render(); toast("已清空訂單餐點"); break;
       case "go-checkout":
         if (currentUser()?.studentStatus !== "approved") { toast("完成學生身分核驗後即可下單。", "error"); break; }
-        if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen) { toast("服務或店家目前未開放。", "error"); break; }
+        if (!state().config.serviceOpen || !repo.getStore(ui.selectedStoreId)?.active || !repo.getStore(ui.selectedStoreId)?.isOpen || repo.getStore(ui.selectedStoreId)?.acceptingOrders === false) { toast("本站目前尚未開放此店家的線上代買。", "error"); break; }
         {
           const store = repo.getStore(ui.selectedStoreId);
           const refreshedCart = ui.cart.map((row) => {
@@ -202,14 +203,14 @@ function handleAction(target) {
         render(); toast(target.dataset.status === "completed" ? "訂單已完成，可以留下雙向評價。" : "訂單狀態已更新。");
         break;
       }
-      case "cancel-order": openModal({ title: "取消這筆訂單？", message: "訂單尚未被接取；取消後會記錄模擬退款狀態，資料不會刪除。", confirmText: "確認取消", danger: true, action: { type: "cancel-order", orderId } }); break;
+      case "cancel-order": openModal({ title: "取消這筆訂單？", message: "這筆體驗訂單尚未被接取；取消後會保留處理紀錄，不會產生實際退款。", confirmText: "確認取消", danger: true, action: { type: "cancel-order", orderId } }); break;
       case "respond-change": {
         const accept = target.dataset.accept === "true";
         const result = repo.respondToChange(orderId, accept);
-        render(); toast(accept ? `已接受變更，模擬總額更新為 ${formatNtd(result.totalNtd)}。` : "已拒絕變更，訂單進入管理者取消處理。", accept ? "success" : "info");
+        render(); toast(accept ? `已接受變更，訂單總額更新為 ${formatNtd(result.totalNtd)}。` : "已拒絕變更，訂單進入管理者取消處理。", accept ? "success" : "info");
         break;
       }
-      case "resolve-cancel": openModal({ title: target.dataset.decision === "approve" ? "核准取消訂單？" : "駁回取消申請？", message: "系統會保留管理處理紀錄，模擬付款不會產生真實退款。", confirmText: target.dataset.decision === "approve" ? "核准取消" : "駁回申請", danger: target.dataset.decision === "approve", action: { type: "resolve-cancel", orderId, decision: target.dataset.decision } }); break;
+      case "resolve-cancel": openModal({ title: target.dataset.decision === "approve" ? "核准取消訂單？" : "駁回取消申請？", message: "此筆體驗資料不會產生實際退款；系統會保留管理處理紀錄。", confirmText: target.dataset.decision === "approve" ? "核准取消" : "駁回申請", danger: target.dataset.decision === "approve", action: { type: "resolve-cancel", orderId, decision: target.dataset.decision } }); break;
       case "order-filter": ui.orderFilter = target.dataset.filter; render(); break;
       case "runner-filter": ui.runnerFilter = target.dataset.filter; render(); break;
       case "admin-tab": ui.adminTab = target.dataset.tab; render(); break;
@@ -218,7 +219,7 @@ function handleAction(target) {
       case "confirm-modal": {
         const pending = ui.pendingAction; ui.modal = null; ui.pendingAction = null;
         if (pending?.type === "reset") { repo.resetDemo(); ui.cart = []; ui.page = "discover"; ui.selectedOrderId = null; ui.selectedStoreId = null; ui.orderFilter = "active"; ui.runnerFilter = "available"; ui.adminTab = "verification"; render(); toast("展示資料已重設。", "info"); }
-        else if (pending?.type === "cancel-order") { repo.cancelOrder(pending.orderId); render(); toast("訂單已取消，模擬退款狀態已記錄。", "info"); }
+        else if (pending?.type === "cancel-order") { repo.cancelOrder(pending.orderId); render(); toast("訂單已取消，處理紀錄已保留。", "info"); }
         else if (pending?.type === "resolve-cancel") { repo.resolveCancellation(pending.orderId, pending.decision); render(); toast(pending.decision === "approve" ? "取消已核准。" : "取消申請已駁回，訂單恢復原狀態。", "info"); }
         else if (pending?.type === "switch-store") { clearCart(); ui.selectedStoreId = pending.storeId; if (pending.itemId) { ui.page = "store"; addCart(pending.storeId, pending.itemId); } else { ui.page = "store"; render(); } }
         break;
@@ -247,9 +248,7 @@ function handleSubmit(form, event) {
     switch (form.dataset.form) {
       case "store-search": ui.query = String(data.query || "").trim(); ui.allStores = true; render(); break;
       case "checkout": {
-        const items = ui.cart.filter((item) => item.storeId === ui.selectedStoreId).map((item) => ({ itemId: item.itemId, quantity: item.quantity }));
-        const order = repo.createOrder({ storeId: ui.selectedStoreId, items, tipNtd: Number(data.tipNtd || 0), note: data.note || "" });
-        clearCart(); ui.selectedOrderId = order.id; ui.page = "order"; render(); toast("模擬付款成功，訂單已建立。", "success"); break;
+        throw new Error("線上付款尚未啟用，系統不會建立訂單或扣款。");
       }
       case "cancel-request": repo.requestCancellation(form.dataset.orderId, currentUser().uid, data.reason || ""); render(); toast("取消申請已送交管理者。", "info"); break;
       case "change-request": {

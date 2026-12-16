@@ -12,12 +12,18 @@ class MemoryStorage {
 
 function makeRepo(uid = "stu-001") {
   const repo = new MockRepository(new MemoryStorage());
+  // Unit tests exercise the retired local demo flow; the real store seed stays closed to orders.
+  for (const storeId of ["moon-kitchen", "backgate-stew"]) {
+    const store = repo.state.stores.find((entry) => entry.id === storeId);
+    store.isOpen = true;
+    store.acceptingOrders = true;
+  }
   repo.signIn(uid);
   return repo;
 }
 
 function createFreshOrder(repo, overrides = {}) {
-  return repo.createOrder({ storeId: "moon-kitchen", items: [{ itemId: "moon-01", quantity: 2 }], ...overrides });
+  return repo.createOrder({ storeId: "moon-kitchen", items: [{ itemId: "dong-01", quantity: 2 }], ...overrides });
 }
 
 function completeOrder(repo) {
@@ -72,25 +78,28 @@ test("管理者核驗通過後，同一學生帳號可建立訂單並承接他�
   assert.equal(claimedOrder.runnerUid, "stu-pending");
 });
 
-test("建立訂單後凍結品項快照，並計算費用與模擬付款總額", () => {
+test("測試用展示訂單凍結品項快照；正式預設店家維持關閉下單", () => {
+  const productionSeed = new MockRepository(new MemoryStorage());
+  productionSeed.signIn("stu-001");
+  assert.throws(() => createFreshOrder(productionSeed), /尚未確認與本站合作/);
   const repo = makeRepo();
   const order = createFreshOrder(repo, { tipNtd: 12.4, note: "少辣" });
-  assert.equal(order.foodSubtotalNtd, 230);
+  assert.equal(order.foodSubtotalNtd, 170);
   assert.equal(order.runnerFeeNtd, 20);
   assert.equal(order.tipNtd, 12);
-  assert.equal(order.totalNtd, 262);
+  assert.equal(order.totalNtd, 202);
   assert.equal(order.status, "open");
   assert.equal(order.paymentStatus, "simulated_success");
-  assert.equal(order.storeSnapshot.name, "月亮食堂");
-  assert.equal(order.items[0].name, "香煎雞腿飯");
-  assert.throws(() => createFreshOrder(repo, { items: [{ itemId: "moon-01", quantity: "NaN" }] }), /數量/);
+  assert.equal(order.storeSnapshot.name, "東東生鮮手工大水餃");
+  assert.equal(order.items[0].name, "韭菜水餃 10 顆");
+  assert.throws(() => createFreshOrder(repo, { items: [{ itemId: "dong-01", quantity: "NaN" }] }), /數量/);
   assert.throws(() => createFreshOrder(repo, { tipNtd: -5 }), /金額/);
   repo.signIn("admin-001");
-  repo.updateMenuItem("moon-kitchen", "moon-01", { name: "新菜名", priceNtd: 999 });
+  repo.updateMenuItem("moon-kitchen", "dong-01", { name: "新菜名", priceNtd: 999 });
   repo.updateStore("moon-kitchen", { name: "更新後店名" });
-  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).items[0].name, "香煎雞腿飯");
-  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).items[0].unitPriceNtd, 115);
-  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).storeSnapshot.name, "月亮食堂");
+  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).items[0].name, "韭菜水餃 10 顆");
+  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).items[0].unitPriceNtd, 85);
+  assert.equal(repo.getState().orders.find((entry) => entry.id === order.id).storeSnapshot.name, "東東生鮮手工大水餃");
 });
 
 test("未營業或停用的服務及店家不能建立訂單", () => {

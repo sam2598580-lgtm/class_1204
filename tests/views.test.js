@@ -14,22 +14,24 @@ test("登入頁提供真正 Google OAuth 入口並將展示帳號分流標示", 
   const html = renderApp(createSeedState(), "discover", { guest: false });
   assert.match(html, /data-action="login-google"/);
   assert.doesNotMatch(html, /Google 登入（模擬）/);
-  assert.match(html, /展示模式帳號/);
+  assert.match(html, /快速體驗帳號/);
   assert.equal(html.includes("真實登入尚未啟用"), !isGoogleAuthConfigured());
   assert.match(html, /guest-browse/);
-  assert.match(html, /不會發生真實交易/);
+  assert.match(html, /線上代買與付款尚未開放/);
 });
 
-test("訪客可看店家和菜單，但只能登入後選購", () => {
+test("訪客可看已查證店家資訊與公開菜單來源，但尚不能下單", () => {
   const state = createSeedState();
   const list = renderApp(state, "discover", { guest: true, area: "all", query: "" });
   assert.match(list, /宵夜街/);
-  assert.match(list, /後門商圈/);
+  assert.match(list, /東東生鮮手工大水餃/);
   assert.match(list, /data-action="open-store"/);
-  assert.match(list, /role="button" tabindex="0" aria-label="開啟月亮食堂/);
+  assert.match(list, /role="button" tabindex="0" aria-label="查看東東生鮮手工大水餃/);
   const menu = renderApp(state, "store", { guest: true, selectedStoreId: "moon-kitchen", area: "all" });
-  assert.match(menu, /香煎雞腿飯/);
-  assert.match(menu, /登入後選購/);
+  assert.match(menu, /韭菜水餃 10 顆/);
+  assert.match(menu, /在 Google Maps 查看/);
+  assert.match(menu, /線上代買尚未開放/);
+  assert.doesNotMatch(menu, /data-action="add-cart"/);
   assert.doesNotMatch(menu, /data-form="checkout"/);
 });
 
@@ -49,12 +51,17 @@ test("跑腿者的已承接訂單包含完成紀錄，可進入訂單評價流�
   assert.match(detail, /為這次合作留下評價/);
 });
 
-test("核驗消費者可見店家、結帳模擬付款與自有訂單頁", () => {
+test("核驗學生可看店家資訊；付款尚未開放", () => {
   const state = asUser("stu-001");
-  const ui = { selectedStoreId: "moon-kitchen", cart: [{ storeId: "moon-kitchen", itemId: "moon-01", name: "香煎雞腿飯", priceNtd: 115, quantity: 1 }], orderFilter: "active" };
-  assert.match(renderApp(state, "store", ui), /加入香煎雞腿飯/);
-  assert.match(renderApp(state, "checkout", ui), /模擬付款並建立訂單/);
-  assert.match(renderApp(state, "checkout", ui), /不會實際扣款/);
+  const ui = { selectedStoreId: "moon-kitchen", cart: [{ storeId: "moon-kitchen", itemId: "dong-01", name: "韭菜水餃 10 顆", priceNtd: 85, quantity: 1 }], orderFilter: "active" };
+  const store = renderApp(state, "store", ui);
+  assert.match(store, /韭菜水餃 10 顆/);
+  assert.match(store, /尚未開放線上代買/);
+  assert.doesNotMatch(store, /data-action="add-cart"/);
+  const checkout = renderApp(state, "checkout", ui);
+  assert.match(checkout, /線上代買準備中/);
+  assert.match(checkout, /目前尚未開放建立訂單或付款/);
+  assert.doesNotMatch(checkout, /模擬付款並建立訂單/);
   assert.match(renderApp(state, "orders", ui), /我的訂單/);
 });
 

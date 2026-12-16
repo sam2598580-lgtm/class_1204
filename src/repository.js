@@ -87,7 +87,9 @@ export class MockRepository {
     const user = this.getCurrentUser();
     if (!isApprovedStudent(user)) throw new Error("請先完成學生身分核驗");
     const store = this.getStore(storeId);
-    if (!this.state.config.serviceOpen || !store || !store.active || !store.isOpen) throw new Error("此店家或校園服務目前未開放下單");
+    if (!this.state.config.serviceOpen || !store || !store.active) throw new Error("此店家或校園服務目前未開放下單");
+    if (store.acceptingOrders === false) throw new Error("此店家尚未確認與本站合作，目前只提供店家資訊參考");
+    if (!store.isOpen) throw new Error("此店家或校園服務目前未開放下單");
     if (!Array.isArray(items)) throw new Error("訂單餐點資料無效");
     const snapshots = items.map(({ itemId, quantity }) => {
       const item = store.items.find((candidate) => candidate.id === itemId);

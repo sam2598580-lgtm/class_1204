@@ -1,4 +1,4 @@
-export const STORAGE_KEY = "campus-runner-demo-v1";
+export const STORAGE_KEY = "campus-runner-demo-v2";
 
 export const createSeedState = () => ({
   currentUserId: null,
@@ -16,54 +16,47 @@ export const createSeedState = () => ({
   ],
   stores: [
     {
-      id: "moon-kitchen", name: "月亮食堂", area: "night_market", category: "熱食便當", description: "現炒主食與暖胃湯品，晚間營業。", distanceKm: 0.4, isOpen: true, active: true,
+      id: "moon-kitchen", name: "東東生鮮手工大水餃", area: "night_market", category: "手工水餃／麵食", description: "中央大學宵夜街手工水餃店。店家與菜單資訊取自公開來源。", address: "桃園市中壢區五興路 333 號", hours: "每日 11:30–14:00、17:00–19:30", mapUrl: "https://maps.app.goo.gl/VGCKj1Kp4Ds6gHAn8", sourceUrl: "https://sites.google.com/view/ncufood/%E6%A0%A1%E5%A4%96/%E5%AE%B5%E5%A4%9C%E8%A1%97", menuSourceUrl: "https://www.ubereats.com/tw/store/%E6%9D%B1%E6%9D%B1%E7%94%9F%E9%AE%AE%E6%89%8B%E5%B7%A5%E5%A4%A7%E6%B0%B4%E9%A4%83/TV21WLKRR_WfUTjDRVMS3A", priceNote: "菜單價格為 Uber Eats 公開外送價參考，店內價格與供應狀況可能不同。", acceptingOrders: false, distanceKm: 0.4, isOpen: false, active: true,
       feeBands: [{ maxKm: 0.5, feeNtd: 20 }, { maxKm: 1, feeNtd: 30 }, { maxKm: 1.5, feeNtd: 40 }, { maxKm: 99, feeNtd: 50 }],
       items: [
-        { id: "moon-01", name: "香煎雞腿飯", description: "炙煎雞腿、季節時蔬與白飯。", priceNtd: 115, available: true, tag: "人氣" },
-        { id: "moon-02", name: "番茄牛肉燴飯", description: "微酸番茄醬汁，份量剛好。", priceNtd: 125, available: true, tag: "暖心" },
-        { id: "moon-03", name: "蒜香時蔬", description: "每日新鮮蔬菜，清爽不膩。", priceNtd: 55, available: true, tag: "蔬食" },
-        { id: "moon-04", name: "紫菜蛋花湯", description: "清爽熱湯一碗。", priceNtd: 35, available: true, tag: "" },
+        { id: "dong-01", name: "韭菜水餃 10 顆", description: "Uber Eats 公開菜單參考價。", priceNtd: 85, available: true, tag: "平台參考價" },
+        { id: "dong-02", name: "高麗菜水餃 10 顆", description: "Uber Eats 公開菜單參考價。", priceNtd: 85, available: true, tag: "平台參考價" },
+        { id: "dong-03", name: "韭菜水餃 20 顆", description: "Uber Eats 公開菜單參考價。", priceNtd: 170, available: true, tag: "平台參考價" },
+        { id: "dong-04", name: "炸醬麵（大碗）", description: "Uber Eats 公開菜單參考價。", priceNtd: 80, available: true, tag: "平台參考價" },
       ],
     },
     {
-      id: "backgate-stew", name: "後門滷味研究所", area: "back_gate", category: "滷味小食", description: "自選滷味、當日熬煮湯底。", distanceKm: 0.8, isOpen: true, active: true,
+      id: "backgate-stew", name: "惡魔爆漿炸彈", area: "night_market", category: "炸蛋蔥油餅", description: "中央大學宵夜街小吃店；公開外送菜單提供品項參考。", address: "桃園市中壢區五興路 398 號", hours: "週一至週六 17:45–01:00（以店家公告為準）", mapUrl: "https://maps.app.goo.gl/weBbeshKURF4HrBC6", sourceUrl: "https://sites.google.com/view/ncufood/%E6%A0%A1%E5%A4%96/%E5%AE%B5%E5%A4%9C%E8%A1%97", menuSourceUrl: "https://www.ubereats.com/tw/store/%E6%83%A1%E9%AD%94%E7%82%B8%E8%9B%8B%E8%94%A5%E6%B2%B9%E9%A4%85/gLTTxPNSXcaj1VZ6xNaE2g", priceNote: "菜單價格為 Uber Eats 公開外送價參考，店內價格可能不同。", acceptingOrders: false, distanceKm: 0.8, isOpen: false, active: true,
       feeBands: [{ maxKm: 0.5, feeNtd: 20 }, { maxKm: 1, feeNtd: 30 }, { maxKm: 1.5, feeNtd: 40 }, { maxKm: 99, feeNtd: 50 }],
       items: [
-        { id: "stew-01", name: "招牌綜合滷味", description: "豆干、甜不辣、米血與青菜。", priceNtd: 85, available: true, tag: "招牌" },
-        { id: "stew-02", name: "麻辣鴨血", description: "香麻微辣，可選辣度。", priceNtd: 65, available: true, tag: "微辣" },
-        { id: "stew-03", name: "手作米血糕", description: "軟糯入味，單點一份。", priceNtd: 30, available: true, tag: "" },
-        { id: "stew-04", name: "冬瓜檸檬", description: "清爽解膩，固定甜度。", priceNtd: 40, available: true, tag: "冷飲" },
+        { id: "devil-01", name: "原味炸蛋蔥油餅", description: "Uber Eats 公開菜單參考價。", priceNtd: 69, available: true, tag: "平台參考價" },
+        { id: "devil-02", name: "起司煉乳炸蛋", description: "Uber Eats 公開菜單參考價。", priceNtd: 95, available: true, tag: "平台參考價" },
+        { id: "devil-03", name: "豬排炸蛋", description: "Uber Eats 公開菜單參考價。", priceNtd: 119, available: true, tag: "平台參考價" },
+        { id: "devil-04", name: "卡拉雞腿堡炸蛋", description: "Uber Eats 公開菜單參考價。", priceNtd: 140, available: true, tag: "平台參考價" },
       ],
     },
     {
-      id: "alley-noodle", name: "巷口一碗麵", area: "night_market", category: "麵食湯品", description: "簡單一碗熱麵，夜晚也能好好吃飯。", distanceKm: 1.2, isOpen: true, active: true,
+      id: "alley-noodle", name: "388 飯麵食堂", area: "night_market", category: "飯麵食堂", description: "中央大學宵夜街飯麵店；公開來源未提供可確認的現行品項價格。", address: "桃園市中壢區五興路 345 號", hours: "每日 11:00–14:00、16:30–20:00", mapUrl: "https://maps.app.goo.gl/LS4LMium93UbqcQ88", sourceUrl: "https://sites.google.com/view/ncufood/%E6%A0%A1%E5%A4%96/%E5%AE%B5%E5%A4%9C%E8%A1%97", priceNote: "目前只列店家資訊，未列未能核實的菜單品項與價格。", acceptingOrders: false, distanceKm: 1.2, isOpen: false, active: true,
       feeBands: [{ maxKm: 0.5, feeNtd: 20 }, { maxKm: 1, feeNtd: 30 }, { maxKm: 1.5, feeNtd: 40 }, { maxKm: 99, feeNtd: 50 }],
-      items: [
-        { id: "noodle-01", name: "紅燒牛肉麵", description: "慢燉牛腱與清燉湯頭。", priceNtd: 150, available: true, tag: "人氣" },
-        { id: "noodle-02", name: "麻醬乾麵", description: "手調麻醬，香濃順口。", priceNtd: 75, available: true, tag: "" },
-        { id: "noodle-03", name: "燙青菜", description: "當季時蔬。", priceNtd: 45, available: true, tag: "蔬食" },
-      ],
+      items: [],
     },
     {
-      id: "corner-tea", name: "晚風茶屋", area: "back_gate", category: "飲品甜點", description: "茶香與微甜點心，回宿舍前剛剛好。", distanceKm: 0.6, isOpen: false, active: true,
+      id: "corner-tea", name: "Main 蛋（披薩、桌遊、餐酒館）", area: "night_market", category: "餐酒館／輕食", description: "中央大學宵夜街複合式餐廳；不同公開來源所列時段略有差異。", address: "桃園市中壢區五興路 416 號 2 樓", hours: "餐酒館資料列週一至週五 20:00–02:00；外帶時間請先向店家確認。", mapUrl: "https://maps.app.goo.gl/1QxLP5N3rBJVYDTWA", sourceUrl: "https://sites.google.com/view/ncufood/%E6%A0%A1%E5%A4%96/%E5%AE%B5%E5%A4%9C%E8%A1%97", menuSourceUrl: "https://www.instagram.com/main.egggg/", priceNote: "目前只列店家資訊，未列未能核實的菜單品項與價格。", acceptingOrders: false, distanceKm: 0.6, isOpen: false, active: true,
       feeBands: [{ maxKm: 0.5, feeNtd: 20 }, { maxKm: 1, feeNtd: 30 }, { maxKm: 1.5, feeNtd: 40 }, { maxKm: 99, feeNtd: 50 }],
-      items: [
-        { id: "tea-01", name: "桂花烏龍", description: "淡雅桂花香，無糖也順口。", priceNtd: 55, available: true, tag: "" },
-        { id: "tea-02", name: "黑糖粉粿鮮奶", description: "每日熬煮黑糖與粉粿。", priceNtd: 70, available: true, tag: "人氣" },
-      ],
+      items: [],
     },
   ],
   orders: [
     {
       id: "order-demo-open", customerUid: "stu-002", runnerUid: null, storeId: "backgate-stew", status: "open",
-      items: [{ itemId: "stew-01", name: "招牌綜合滷味", unitPriceNtd: 85, quantity: 1 }],
+      items: [{ itemId: "devil-03", name: "豬排炸蛋", unitPriceNtd: 119, quantity: 1 }],
       foodSubtotalNtd: 85, runnerFeeNtd: 30, tipNtd: 0, totalNtd: 115, paymentMode: "demo", paymentStatus: "simulated_success",
       pickupPoint: { name: "綜合大樓一樓服務台", description: "靠近大門的服務台旁，取餐時請報訂單末三碼。" },
       note: "少辣，謝謝。", createdAt: "2026-12-04T10:20:00.000Z", updatedAt: "2026-12-04T10:20:00.000Z", events: [], reviewedBy: [], changeRequest: null,
     },
     {
       id: "order-demo-complete", customerUid: "stu-001", runnerUid: "stu-002", storeId: "moon-kitchen", status: "completed",
-      items: [{ itemId: "moon-01", name: "香煎雞腿飯", unitPriceNtd: 115, quantity: 1 }],
+      items: [{ itemId: "dong-01", name: "韭菜水餃 10 顆", unitPriceNtd: 85, quantity: 1 }],
       foodSubtotalNtd: 115, runnerFeeNtd: 20, tipNtd: 10, totalNtd: 145, paymentMode: "demo", paymentStatus: "simulated_success",
       pickupPoint: { name: "綜合大樓一樓服務台", description: "靠近大門的服務台旁，取餐時請報訂單末三碼。" },
       note: "不加辣。", createdAt: "2026-12-02T11:15:00.000Z", updatedAt: "2026-12-02T11:52:00.000Z", events: [], reviewedBy: [], changeRequest: null,
