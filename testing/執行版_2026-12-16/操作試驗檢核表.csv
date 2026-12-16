@@ -28,4 +28,5 @@ S026,管理者維護菜單,管理者將菜單名稱改為展示測試餐點並�
 S027,手機版導覽及版面,以 375×812 手機寬度登入,確認手機操作與版面,手機導覽列顯示且頁面沒有水平溢位。,通過,
 S028,Google 登入開啟 Firebase OAuth,在 localhost 按「使用 Google 帳號登入」,確認以 Google Provider 啟動 Firebase OAuth,彈出 Google 帳號選擇視窗並帶有 google.com Provider 參數。,通過,本機 Edge：彈出 accounts.google.com OAuth 授權流程。
 S029,Google 真實帳號登入及持續登入,以使用者提供的 Google 帳號完成 OAuth 授權，重新整理網站並查看個人頁,確認 Firebase 建立使用者並於重新整理後恢復登入,顯示已使用 Google 安全登入且學生狀態待核驗。,通過,Firebase Authentication 使用者清單建立 Google 使用者；本機網站 OAuth 登入並於重新整理後恢復登入。
-S030,GitHub Pages Google 真實登入,更新網站發布後在 GitHub Pages 使用 Google 帳號登入,確認公開網域的 OAuth 回呼與登入狀態,Google 授權回到 GitHub Pages 並顯示待核驗帳號。,未測試,程式及 Firebase 授權網域已就緒；本次程式修正尚待推送部署。
+S030,GitHub Pages Google 真實登入,在 GitHub Pages 按下 Google 登入並完成帳戶授權,確認公開網域的 OAuth 回呼與登入狀態,Google 授權回到 GitHub Pages；個人頁顯示已使用 Google 安全登入及待核驗狀態。,通過,2026-12-16 公開版 OAuth 回呼成功；個人頁確認真實 Google 登入與待核驗狀態。
+S031,桌機版版面與互動效果,在 1024×900 與 1440×900 桌面寬度開啟首頁,確認導覽、店家卡片欄數及內容寬度適配,1024px 顯示精簡圖示側欄與雙欄卡片；1440px 顯示完整側欄與三欄卡片；沒有水平溢位。,通過,2026-12-16 GitHub Pages 實測：1024px 與 1440px 均無水平溢位，欄數及側欄依斷點切換。
