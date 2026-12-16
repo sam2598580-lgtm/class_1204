@@ -160,6 +160,22 @@ test("已核驗學生可選菜單並進入不付款體驗結帳", () => {
   assert.match(renderApp(asUser("stu-002"), "order", { selectedOrderId: "order-demo-open" }), /不會實際收款/);
 });
 
+test("全部 29 間店的結帳頁都提供三種付款方式畫面", () => {
+  const state = asUser("stu-001");
+  assert.equal(state.stores.length, 29);
+  for (const store of state.stores) {
+    const item = store.items[0];
+    const html = renderApp(state, "checkout", {
+      selectedStoreId: store.id,
+      cart: [{ storeId: store.id, itemId: item.id, name: item.name, priceNtd: item.priceNtd, quantity: 1 }],
+    });
+    assert.match(html, /value="cash"/);
+    assert.match(html, /value="credit_card"/);
+    assert.match(html, /value="line_pay"/);
+    assert.match(html, /不會扣款/);
+  }
+});
+
 test("真實 Google 學生可以拍照或選擇學生證，展示帳號不能提交照片", () => {
   const state = createSeedState();
   const applicant = { uid: "google-student-01", displayName: "測試學生", email: "student@example.edu", studentStatus: "pending", authProvider: "google" };

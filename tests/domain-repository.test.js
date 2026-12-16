@@ -191,6 +191,29 @@ test("體驗模式可在同一瀏覽器完成下單、接單與進度更新，�
   assert.equal(completed.paymentStatus, "not_collected");
 });
 
+test("全部店家都能體驗下單並選擇現金、信用卡或 LINE Pay，且不會收款", () => {
+  const repo = new MockRepository(new MemoryStorage());
+  repo.ensureExperienceAccount("experience-buyer");
+  repo.enableExperienceMode();
+  repo.signIn("experience-buyer");
+  const methods = ["cash", "credit_card", "line_pay"];
+  const stores = repo.getState().stores.filter((store) => store.active);
+  assert.equal(stores.length, 29);
+
+  for (const store of stores) {
+    assert.equal(store.isOpen, true, `${store.name} is open in experience mode`);
+    assert.equal(store.acceptingOrders, true, `${store.name} accepts experience orders`);
+    const item = store.items.find((entry) => entry.available);
+    assert.ok(item, `${store.name} has an available item`);
+    for (const paymentMethod of methods) {
+      const order = repo.createOrder({ storeId: store.id, items: [{ itemId: item.id, quantity: 1 }], paymentMethod });
+      assert.equal(order.paymentMethod, paymentMethod);
+      assert.equal(order.paymentStatus, "not_collected");
+      assert.equal(order.experienceOnly, true);
+    }
+  }
+});
+
 test("跑腿者與消費者只能執行自己角色允許的狀態更新", () => {
   const repo = makeRepo();
   const order = createFreshOrder(repo);
